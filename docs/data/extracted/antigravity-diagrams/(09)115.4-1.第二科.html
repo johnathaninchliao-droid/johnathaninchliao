@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>初級 115.4-1.第二科.(09) 題目解析與架構圖｜Few-shot Prompting 跨分布情境泛化限制</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --navy: #173464;
+      --navy-2: #1e4280;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --green: #047857;
+      --green-bright: #16a34a;
+      --green-bg: #ecfdf5;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #f59e0b;
+      --slate-bg: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+
+    .board {
+      max-width: 1560px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1.5px solid #94a3b8;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    .top-banner {
+      background: linear-gradient(95deg, var(--navy), var(--navy-2));
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 13px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .top-banner h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .top-meta {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns:
+        minmax(0, 1fr) 22px
+        minmax(0, 1.08fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(240px, 1.02fr);
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .col-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 44px;
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stage-head {
+      border-radius: 7px 7px 0 0;
+      padding: 8px 10px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .stage-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .stage-head p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .head-navy { background: var(--navy); }
+    .head-green { background: var(--green); }
+    .head-amber { background: #f59e0b; color: #ffffff; }
+
+    .tall-card {
+      flex: 1 1 auto;
+      background: var(--slate-bg);
+      border: 1.8px solid var(--navy);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .col2-split {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .box-green {
+      flex: 0.95 1 auto;
+      background: var(--green-bg);
+      border: 2px solid var(--green-bright);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .box-red {
+      flex: 1.15 1 auto;
+      background: var(--red-bg);
+      border: 2px solid #dc2626;
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 11.8px;
+      overflow-wrap: anywhere;
+    }
+
+    .steps-card {
+      flex: 1 1 auto;
+      background: var(--amber-bg);
+      border: 1.8px solid var(--amber-border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .steps-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .step-item {
+      background: #fef3c7;
+      border: 1.3px solid #d97706;
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #78350f;
+      text-align: center;
+      line-height: 1.38;
+      overflow-wrap: anywhere;
+    }
+
+    .step-item span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #92400e;
+      margin-top: 2px;
+    }
+
+    .step-down {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 16px;
+    }
+
+    .loop-rail {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sec-title {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .box-green .sec-title { color: #065f46; }
+    .box-red .sec-title { color: #991b1b; }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 16px;
+    }
+
+    ul.clean li {
+      margin-bottom: 5px;
+    }
+
+    .kw-mark {
+      background: #fef08a;
+      color: #713f12;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-blue {
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-red {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+
+    .rule-callout {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px dashed #16a34a;
+      font-size: 11.5px;
+      color: #064e3b;
+    }
+
+    .opt-block {
+      margin-bottom: 7px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #fca5a5;
+    }
+
+    .opt-block:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .opt-tag {
+      font-weight: 800;
+      color: #991b1b;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .mini-table th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .formula-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 3.5px solid var(--navy);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 11.3px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .foot-card {
+      background: var(--slate-bg);
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-size: 11.8px;
+    }
+
+    .foot-head {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .foot-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .foot-body p {
+      margin: 0;
+    }
+
+    .src-item {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    .src-item a {
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .src-item a:hover {
+      text-decoration: underline;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .hash-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a8a;
+      background: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 1240px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .col-arrow {
+        padding-top: 0;
+        transform: rotate(90deg);
+        height: 24px;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .board {
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header class="top-banner">
+      <h1>初級 115.4-1.第二科.(09) 題目解析與架構圖：Few-shot 應用至新市場資料分類不穩：少樣本覆蓋限制剖析</h1>
+      <span class="top-meta">Antigravity 製作版面｜套用 115.4-1.(08) 標準配置</span>
+    </header>
+
+    <section class="main-grid" aria-label="五階段解析與最優先步驟流程">
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 1：場景與需求</h2>
+          <p>（跨市場文字分類不穩定問題）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【業務場景與痛點】</h3>
+            <ul class="clean">
+              <li><strong>初始作法：</strong>企業以 <mark class="kw-mark">Few-shot Prompting（少量樣本提示）</mark>進行文字分類，僅依據既有業務資料設計範例。</li>
+              <li><strong>新市場挑戰：</strong>套用至<mark class="kw-mark">新市場資料</mark>後分類結果明顯不穩定，且原範例<mark class="kw-mark-blue">未涵蓋新市場常見表達方式</mark>。</li>
+              <li><strong>原因判讀：</strong>造成此分類不穩定的最主要原因為何？</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【題目關鍵字（Keywords）】</h3>
+            <div class="kw-pills">
+              <span class="pill">Few-shot Prompting</span>
+              <span class="pill">新市場資料差異</span>
+              <span class="pill">分布偏移</span>
+              <span class="pill">範例代表性不足</span>
+              <span class="pill">文字分類</span>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <strong>情境推理命題：</strong>Few-shot 依賴提示中幾個範例作為決策邊界示範；當新市場用語發生<strong>語域／分布偏移（Domain Shift）</strong>且範例未涵蓋時，推論即會大幅波動。
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-green">
+          <h2>階段 2：機制與選型</h2>
+          <p>（正解 B 項 vs 錯置選項 A/C/D）</p>
+        </header>
+        <div class="col2-split">
+          <section class="box-green">
+            <h3 class="sec-title">★ 最適正解：(B) 少量範例難以涵蓋新情境的資料差異</h3>
+            <ul class="clean">
+              <li><strong>直接呼應題幹：</strong>題幹明確點出「原範例未涵蓋新市場常見表達方式」，正說明僅憑少數既有範例<mark class="kw-mark">缺乏跨情境覆蓋率</mark>，面對未見過的詞彙、語氣與邊界樣本時分類表現自然不穩定（Zhao et al., 2021 實證 Few-shot 對範例選擇與分布極度敏感）。</li>
+              <li><strong>實務含意：</strong>改善之道在於補充具新市場代表性的範例（或動態檢索 Few-shot 範例），而非空泛否定提示能力。</li>
+            </ul>
+            <div class="rule-callout">
+              <strong>未來如何秒選正解？</strong><br>
+              題幹出現「僅用舊資料 Few-shot＋套用新市場表達方式未涵蓋＋結果不穩」→ 鎖定 <strong>少量範例難以涵蓋新情境的資料差異</strong>！
+            </div>
+          </section>
+
+          <section class="box-red">
+            <h3 class="sec-title">【為何其他選項錯誤？（標示關鍵字）】</h3>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (A) 模型容易對單一範例產生過度記憶：</span>
+              Few-shot 是在推論期上下文學習（In-context Learning），<mark class="kw-mark-red">並未更新模型權重</mark>，非傳統訓練集過擬合「記憶單一樣本」問題。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (C) Prompt 設計無法引導模型擷取共通特徵：</span>
+              說法<mark class="kw-mark-red">過度武斷</mark>；在既有市場時 Prompt 可正常運作，問題在於「範例未反映新市場差異」，並非提示機制本質完全不能擷取特徵。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (D) 模型推理能力不足以完成分類任務：</span>
+              文字分類屬 LLM 基本強項，且既有市場表現未見失敗，<mark class="kw-mark-red">瓶頸在於輸入範例與新市場分布不匹配</mark>，非模型本身無能力分類。
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 3：推論與原理</h2>
+          <p>（上下文學習敏感度與四方案比較）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【In-Context Learning 對分布覆蓋之依賴】</h3>
+            <div class="formula-box">
+              <strong>敏感性機制：</strong>Few-shot 不改參數，僅以 <code>k</code> 個 <code>(x_i, y_i)</code> 錨定標籤語意與格式。當測試資料 <code>x_new ~ P_new(X)</code> 偏離範例分布 <code>P_old(X)</code> 時，缺乏錨點參考導致邊界模糊、準確率震盪。
+            </div>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【網路查證後：四方案場景差異比對】</h3>
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>選項</th>
+                  <th>本質定位</th>
+                  <th>適用／失效關鍵</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>(A)</strong></td>
+                  <td>對單一範例過度記憶</td>
+                  <td>推論期未改權重，非傳統參數過擬合</td>
+                </tr>
+                <tr>
+                  <td><strong>(B)</strong></td>
+                  <td><strong>範例難涵蓋新情境差異</strong></td>
+                  <td><strong>精準解釋未見表達方式導致分類不穩</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>(C)</strong></td>
+                  <td>Prompt 完全無法抓特徵</td>
+                  <td>過度否定 ICL，原業務表現證明其可行</td>
+                </tr>
+                <tr>
+                  <td><strong>(D)</strong></td>
+                  <td>模型推理能力不足</td>
+                  <td>錯誤歸因；缺的是新域範例而非算力</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 4：營運與交付</h2>
+          <p>（跨市場 Few-shot 分類穩健化實踐）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【新市場適配與動態範例管理】</h3>
+            <ul class="clean">
+              <li><strong>納入新市場代表樣本：</strong>蒐集新市場高頻用語與邊界案例，替換或擴充提示中的靜態範例集。</li>
+              <li><strong>動態範例檢索（Dynamic Few-shot）：</strong>先將各市場標註範例存入向量庫，推論時依當前輸入語意動態挑選最相近的 <code>k</code> 個範例注入 Prompt。</li>
+              <li><strong>補充明確分類定義與反例：</strong>在系統提示明確界定類別規則與常見混淆邊界，降低對少數範例的依賴度。</li>
+              <li><strong>大規模跨語域評估微調：</strong>若新市場資料量大且固定，可進一步以 LoRA 微調替代長篇靜態 Few-shot。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-amber">
+          <h2>★ 最優先步驟</h2>
+          <p>（Few-shot 跨情境調適 5 大步驟）</p>
+        </header>
+        <div class="steps-card">
+          <div class="steps-stack">
+            <div class="step-item">
+              Step 1 蒐集新市場錯分案例與新表達
+              <span>盤點原範例未覆蓋的在地詞彙與語境</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 2 評估新舊資料分布偏移程度
+              <span>分析分類不穩集中的標籤與邊界類型</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 3 更新代表性範例與明確分類準則
+              <span>加入新市場正反例或導入動態範例檢索</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 4 以跨市場驗證集測試穩定度
+              <span>確認新舊市場分類準確率皆達穩定門檻</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 5 定期監測新用語並擴充範例庫
+              <span>建立新市場語料回饋更新提示的機制</span>
+            </div>
+          </div>
+
+          <div class="loop-rail" role="img" aria-label="動態回饋迴路：由 Step 5 線上監測發現新市場出現未見表達造成漂移時，回溯 Step 1/3 補充代表性範例">
+            <svg width="34" height="360" viewBox="0 0 34 360">
+              <path d="M 2 330 H 22 V 32 H 6" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+              <path d="M 11 27 L 4 32 L 11 37" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="24" y="185" fill="#92400e" font-size="10.5" font-weight="800" text-anchor="middle" writing-mode="tb">漂移監測／範例擴充</text>
+            </svg>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="footer-grid" aria-label="題目評估、出題動機與來源歸屬">
+      <article class="foot-card">
+        <header class="foot-head">初級 115.4-1.第二科.(09) 能力範疇評估</header>
+        <div class="foot-body">
+          <p><strong>考題編號：</strong>初級 115.4-1.第二科.(09)</p>
+          <p><strong>官方答案對照：</strong>(B)</p>
+          <p><strong>評定等級：</strong>【初級】能力檢定範疇</p>
+          <p><strong>評估理由：</strong>本題測驗考生對 Few-shot Prompting 適用邊界與常見限制的理解——少樣本依賴範例代表性，遇到分布差異大的新情境會不穩定，屬生成式 AI 提示工程初級重點。</p>
+        </div>
+      </article>
+
+      <article class="foot-card">
+        <header class="foot-head">題目設計目的說明與確定關鍵字</header>
+        <div class="foot-body">
+          <p><strong>題目設計目的／動機：</strong>檢驗考生是否能從題幹「範例未涵蓋新市場表達方式」線索選出資料覆蓋限制（B），並排除過度記憶（A）、全盤否定 Prompt（C）或歸咎推理不足（D）的誤判。</p>
+          <p><strong>確定關鍵字：</strong></p>
+          <div class="tag-row">
+            <span class="hash-tag">#FewShotPrompting</span>
+            <span class="hash-tag">#少樣本學習</span>
+            <span class="hash-tag">#分布差異</span>
+            <span class="hash-tag">#上下文學習</span>
+            <span class="hash-tag">#文字分類</span>
+            <span class="hash-tag">#初級第二科(09)</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="foot-card">
+        <header class="foot-head">發明者（年份）、設計目的與來源依據</header>
+        <div class="foot-body">
+          <div class="src-item">
+            <strong>1. Few-shot 原始機制：Tom B. Brown et al. (2020, OpenAI)</strong><br>
+            《Language Models are Few-Shot Learners》(arXiv:2005.14165) — 確立推論期不更新權重、依少量示範執行新任務之定位。<br><a href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener">arXiv:2005.14165 ↗</a>（查核：2026-11-26）
+          </div>
+          <div class="src-item">
+            <strong>2. Few-shot 不穩定性研究：Tony Z. Zhao et al. (2021, ICML)</strong><br>
+            《Calibrate Before Use: Improving Few-Shot Performance of Language Models》— 實證 Few-shot 準確率極度受範例選擇、順序與分布差異影響。<br><a href="https://arxiv.org/abs/2102.09690" target="_blank" rel="noopener">arXiv:2102.09690 ↗</a>（查核：2026-11-26）
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>初級 115.4-1.第二科.(13) 題目解析與架構圖｜RAG 文件切塊（Chunking）機制核心目的</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --navy: #173464;
+      --navy-2: #1e4280;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --green: #047857;
+      --green-bright: #16a34a;
+      --green-bg: #ecfdf5;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #f59e0b;
+      --slate-bg: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+
+    .board {
+      max-width: 1560px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1.5px solid #94a3b8;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    .top-banner {
+      background: linear-gradient(95deg, var(--navy), var(--navy-2));
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 13px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .top-banner h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .top-meta {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns:
+        minmax(0, 1fr) 22px
+        minmax(0, 1.08fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(240px, 1.02fr);
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .col-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 44px;
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stage-head {
+      border-radius: 7px 7px 0 0;
+      padding: 8px 10px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .stage-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .stage-head p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .head-navy { background: var(--navy); }
+    .head-green { background: var(--green); }
+    .head-amber { background: #f59e0b; color: #ffffff; }
+
+    .tall-card {
+      flex: 1 1 auto;
+      background: var(--slate-bg);
+      border: 1.8px solid var(--navy);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .col2-split {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .box-green {
+      flex: 0.95 1 auto;
+      background: var(--green-bg);
+      border: 2px solid var(--green-bright);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .box-red {
+      flex: 1.15 1 auto;
+      background: var(--red-bg);
+      border: 2px solid #dc2626;
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 11.8px;
+      overflow-wrap: anywhere;
+    }
+
+    .steps-card {
+      flex: 1 1 auto;
+      background: var(--amber-bg);
+      border: 1.8px solid var(--amber-border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .steps-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .step-item {
+      background: #fef3c7;
+      border: 1.3px solid #d97706;
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #78350f;
+      text-align: center;
+      line-height: 1.38;
+      overflow-wrap: anywhere;
+    }
+
+    .step-item span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #92400e;
+      margin-top: 2px;
+    }
+
+    .step-down {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 16px;
+    }
+
+    .loop-rail {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sec-title {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .box-green .sec-title { color: #065f46; }
+    .box-red .sec-title { color: #991b1b; }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 16px;
+    }
+
+    ul.clean li {
+      margin-bottom: 5px;
+    }
+
+    .kw-mark {
+      background: #fef08a;
+      color: #713f12;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-blue {
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-red {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+
+    .rule-callout {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px dashed #16a34a;
+      font-size: 11.5px;
+      color: #064e3b;
+    }
+
+    .opt-block {
+      margin-bottom: 7px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #fca5a5;
+    }
+
+    .opt-block:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .opt-tag {
+      font-weight: 800;
+      color: #991b1b;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .mini-table th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .formula-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 3.5px solid var(--navy);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 11.3px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .foot-card {
+      background: var(--slate-bg);
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-size: 11.8px;
+    }
+
+    .foot-head {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .foot-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .foot-body p {
+      margin: 0;
+    }
+
+    .src-item {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    .src-item a {
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .src-item a:hover {
+      text-decoration: underline;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .hash-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a8a;
+      background: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 1240px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .col-arrow {
+        padding-top: 0;
+        transform: rotate(90deg);
+        height: 24px;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .board {
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header class="top-banner">
+      <h1>初級 115.4-1.第二科.(13) 題目解析與架構圖：長篇文件檢索混入雜訊與引用不精準：Chunking 切塊機制解析</h1>
+      <span class="top-meta">Antigravity 製作版面｜套用 115.4-1.(08) 標準配置</span>
+    </header>
+
+    <section class="main-grid" aria-label="五階段解析與最優先步驟流程">
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 1：場景與需求</h2>
+          <p>（整份長文件直接檢索之痛點）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【業務場景與痛點】</h3>
+            <ul class="clean">
+              <li><strong>系統痛點：</strong>企業將大量<mark class="kw-mark">長篇內部文件</mark>納入知識查詢系統，若直接以整份文件為單位檢索，回覆常包含<mark class="kw-mark">無關內容且引用段落不夠精準</mark>。</li>
+              <li><strong>解決措施：</strong>團隊決定於資料索引前導入 <mark class="kw-mark-blue">Chunking（文件切塊）機制</mark>。</li>
+              <li><strong>核心問題：</strong>在該情境下導入 Chunking 的主要目的為何？</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【題目關鍵字（Keywords）】</h3>
+            <div class="kw-pills">
+              <span class="pill">Chunking 切塊</span>
+              <span class="pill">語意對齊</span>
+              <span class="pill">降低長文干擾</span>
+              <span class="pill">精準段落引用</span>
+              <span class="pill">RAG 前處理</span>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <strong>檢索精度命題：</strong>整份長文件通常涵蓋多個無關主題，壓成單一向量會「稀釋主題語意」；將文件切分為適當粒度片段，才能讓<strong>查詢向量與核心段落精準對齊</strong>。
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-green">
+          <h2>階段 2：機制與選型</h2>
+          <p>（正解 B 項 vs 錯置選項 A/C/D）</p>
+        </header>
+        <div class="col2-split">
+          <section class="box-green">
+            <h3 class="sec-title">★ 最適正解：(B) 提升檢索結果的語意對齊程度，並降低長文件帶來的干擾</h3>
+            <ul class="clean">
+              <li><strong>對應向量檢索本質：</strong>依 Pinecone 與 LangChain 技術文件，將長文件切塊為主題集中的小片段（Chunks），可避免不同章節語意互相稀釋，使 Embedding 向量能精準匹配提問意圖（<mark class="kw-mark">提高語意對齊</mark>）。</li>
+              <li><strong>降低上下文雜訊：</strong>檢索只帶出相關段落而非整份百頁文件，既能精準標示引用來源，又可防止無關文字干擾 LLM 注意力（Lost in the Middle）。</li>
+            </ul>
+            <div class="rule-callout">
+              <strong>未來如何秒選正解？</strong><br>
+              題幹出現「長文件直接檢索導致回覆含無關內容、引用不精準，導入 Chunking 的主要目的」→ 秒選 <strong>提升語意對齊與降低長文件干擾</strong>！
+            </div>
+          </section>
+
+          <section class="box-red">
+            <h3 class="sec-title">【為何其他選項錯誤？（標示關鍵字）】</h3>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (A) 透過縮短輸入長度，加速模型推理流程：</span>
+              雖間接減少每次塞入的字數，但「加速推理」並非 Chunking 針對「<mark class="kw-mark-red">回覆含無關內容與引用不精準</mark>」之核心設計目的。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (C) 減少模型執行時的記憶體使用量，以提升穩定性：</span>
+              切片本身是<mark class="kw-mark-red">離線知識前處理與檢索粒度優化</mark>，並非針對推論伺服器 GPU 記憶體管理的穩定性手段。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (D) 讓模型在生成回覆時具備更高的創意發揮空間：</span>
+              企業知識查詢追求「<mark class="kw-mark-red">精準引用與降低幻覺</mark>」，提高創意發揮空間與 RAG 的事實接地（Grounding）原則恰恰相反。
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 3：推論與原理</h2>
+          <p>（向量稀釋效應與四選項目的對照）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【粒度過大 vs 適當 Chunking 之檢索品質差異】</h3>
+            <div class="formula-box">
+              <strong>語意壓縮瓶頸：</strong>整份文件（多主題混雜）壓進固定維度向量 <code>v ∈ ℝ^d</code> 會造成語意平均化失真；適當切塊 <code>Chunk_i</code>（常設 300–800 tokens + Overlap）讓單一向量聚焦單一主題，提高 Top-k 召回精度。
+            </div>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【網路查證後：四方案場景差異比對】</h3>
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>選項</th>
+                  <th>本質定位</th>
+                  <th>適用／失效關鍵</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>(A)</strong></td>
+                  <td>縮短輸入加速推理</td>
+                  <td>次要副作用，未直擊引用不精準痛點</td>
+                </tr>
+                <tr>
+                  <td><strong>(B)</strong></td>
+                  <td><strong>提升語意對齊＋降干擾</strong></td>
+                  <td><strong>直接解決長文雜訊與段落引用不準</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>(C)</strong></td>
+                  <td>減少記憶體使用量</td>
+                  <td>非模型記憶體管理機制，與題意偏離</td>
+                </tr>
+                <tr>
+                  <td><strong>(D)</strong></td>
+                  <td>提高生成創意空間</td>
+                  <td>RAG 重在忠實引用，非自由發揮創意</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 4：營運與交付</h2>
+          <p>（企業 RAG 切塊策略最佳實踐）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【長文件精準切塊與中繼資料設計】</h3>
+            <ul class="clean">
+              <li><strong>結構感知切分（Structure-aware）：</strong>優先依標題階層、章節段落或 Markdown 邊界切分（Recursive / Semantic Splitter），避免硬生生從句子中間切斷語意。</li>
+              <li><strong>保留重疊窗口（Chunk Overlap）：</strong>相鄰片段保留 10%–20% 重疊文字，防止跨段關鍵條件在切分處遺失。</li>
+              <li><strong>綁定來源中繼資料：</strong>每個 Chunk 附帶檔名、章節標題與頁碼，供模型生成可點擊驗證的精準引用標註。</li>
+              <li><strong>結合父子索引（Parent-Child）：</strong>以細粒度小 Chunk 做高精度檢索，命中後帶出較完整的父段落給 LLM 理解前後文。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-amber">
+          <h2>★ 最優先步驟</h2>
+          <p>（RAG 文件切塊優化 5 大步驟）</p>
+        </header>
+        <div class="steps-card">
+          <div class="steps-stack">
+            <div class="step-item">
+              Step 1 盤點內部文件結構與篇幅分布
+              <span>區分規範條文、PDF 報告與表格型檔案</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 2 設計切塊大小與重疊比例
+              <span>依段落邊界與語意完整度決定 Chunk 規格</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 3 附掛來源章節與頁碼中繼資料
+              <span>確保檢索片段可追溯原文出處位置</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 4 向量化入庫並測試召回精準度
+              <span>檢查 Top-k 片段是否排除無關雜訊</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 5 依真實問答引用品質持續調參
+              <span>若語意碎裂或仍混雜訊則調整切分粒度</span>
+            </div>
+          </div>
+
+          <div class="loop-rail" role="img" aria-label="動態回饋迴路：由 Step 5 追蹤線上問答引用精準度與雜訊率，回溯 Step 2/4 調整 Chunk 大小、重疊與切分規則">
+            <svg width="34" height="360" viewBox="0 0 34 360">
+              <path d="M 2 330 H 22 V 32 H 6" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+              <path d="M 11 27 L 4 32 L 11 37" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="24" y="185" fill="#92400e" font-size="10.5" font-weight="800" text-anchor="middle" writing-mode="tb">召回評估／切塊調參</text>
+            </svg>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="footer-grid" aria-label="題目評估、出題動機與來源歸屬">
+      <article class="foot-card">
+        <header class="foot-head">初級 115.4-1.第二科.(13) 能力範疇評估</header>
+        <div class="foot-body">
+          <p><strong>考題編號：</strong>初級 115.4-1.第二科.(13)</p>
+          <p><strong>官方答案對照：</strong>(B)</p>
+          <p><strong>評定等級：</strong>【初級】能力檢定範疇</p>
+          <p><strong>評估理由：</strong>本題測驗考生對 RAG 管線中「為何不能整篇文件直接做 Embedding，而需要 Chunking」核心原理的理解，屬 RAG 實務應用的初級必考概念。</p>
+        </div>
+      </article>
+
+      <article class="foot-card">
+        <header class="foot-head">題目設計目的說明與確定關鍵字</header>
+        <div class="foot-body">
+          <p><strong>題目設計目的／動機：</strong>檢驗考生能否緊扣題幹「混入無關內容、引用不精準」的線索，理解 Chunking 在語意對齊與去干擾（B）的實質作用，而非僅看表面的長度或記憶體。</p>
+          <p><strong>確定關鍵字：</strong></p>
+          <div class="tag-row">
+            <span class="hash-tag">#Chunking</span>
+            <span class="hash-tag">#文件切塊</span>
+            <span class="hash-tag">#語意對齊</span>
+            <span class="hash-tag">#RAG檢索品質</span>
+            <span class="hash-tag">#降低干擾</span>
+            <span class="hash-tag">#初級第二科(13)</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="foot-card">
+        <header class="foot-head">發明者（年份）、設計目的與來源依據</header>
+        <div class="foot-body">
+          <div class="src-item">
+            <strong>1. Chunking 技術指南：Pinecone (2025-06-28，無單一發明人)</strong><br>
+            《Chunking Strategies for LLM Applications》— 說明切塊可消除長文本雜訊、讓向量更聚焦以提升語意對齊與檢索精準度。<br><a href="https://www.pinecone.io/learn/chunking-strategies/" target="_blank" rel="noopener">Pinecone Chunking ↗</a>（查核：2026-11-26）
+          </div>
+          <div class="src-item">
+            <strong>2. 切分器實作參考：LangChain Docs（2026 查核）</strong><br>
+            《Text splitters》— 說明依語意與結構切分文件並設定 overlap，是改善 RAG 引用準確度的關鍵前置步驟。<br><a href="https://python.langchain.com/docs/concepts/text_splitters/" target="_blank" rel="noopener">LangChain Text Splitters ↗</a>（查核：2026-11-26）
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

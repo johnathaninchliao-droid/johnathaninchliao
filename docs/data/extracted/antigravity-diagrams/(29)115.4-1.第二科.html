@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>初級 115.4-1.第二科.(29) 題目解析與架構圖｜Low-Code 平台結合視覺化拖拉與少量程式碼</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --navy: #173464;
+      --navy-2: #1e4280;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --green: #047857;
+      --green-bright: #16a34a;
+      --green-bg: #ecfdf5;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #f59e0b;
+      --slate-bg: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+
+    .board {
+      max-width: 1560px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1.5px solid #94a3b8;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    .top-banner {
+      background: linear-gradient(95deg, var(--navy), var(--navy-2));
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 13px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .top-banner h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .top-meta {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns:
+        minmax(0, 1fr) 22px
+        minmax(0, 1.08fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(240px, 1.02fr);
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .col-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 44px;
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stage-head {
+      border-radius: 7px 7px 0 0;
+      padding: 8px 10px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .stage-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .stage-head p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .head-navy { background: var(--navy); }
+    .head-green { background: var(--green); }
+    .head-amber { background: #f59e0b; color: #ffffff; }
+
+    .tall-card {
+      flex: 1 1 auto;
+      background: var(--slate-bg);
+      border: 1.8px solid var(--navy);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .col2-split {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .box-green {
+      flex: 0.95 1 auto;
+      background: var(--green-bg);
+      border: 2px solid var(--green-bright);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .box-red {
+      flex: 1.15 1 auto;
+      background: var(--red-bg);
+      border: 2px solid #dc2626;
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 11.8px;
+      overflow-wrap: anywhere;
+    }
+
+    .steps-card {
+      flex: 1 1 auto;
+      background: var(--amber-bg);
+      border: 1.8px solid var(--amber-border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .steps-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .step-item {
+      background: #fef3c7;
+      border: 1.3px solid #d97706;
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #78350f;
+      text-align: center;
+      line-height: 1.38;
+      overflow-wrap: anywhere;
+    }
+
+    .step-item span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #92400e;
+      margin-top: 2px;
+    }
+
+    .step-down {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 16px;
+    }
+
+    .loop-rail {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sec-title {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .box-green .sec-title { color: #065f46; }
+    .box-red .sec-title { color: #991b1b; }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 16px;
+    }
+
+    ul.clean li {
+      margin-bottom: 5px;
+    }
+
+    .kw-mark {
+      background: #fef08a;
+      color: #713f12;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-blue {
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-red {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+
+    .rule-callout {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px dashed #16a34a;
+      font-size: 11.5px;
+      color: #064e3b;
+    }
+
+    .opt-block {
+      margin-bottom: 7px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #fca5a5;
+    }
+
+    .opt-block:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .opt-tag {
+      font-weight: 800;
+      color: #991b1b;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .mini-table th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .formula-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 3.5px solid var(--navy);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 11.3px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .foot-card {
+      background: var(--slate-bg);
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-size: 11.8px;
+    }
+
+    .foot-head {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .foot-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .foot-body p {
+      margin: 0;
+    }
+
+    .src-item {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    .src-item a {
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .src-item a:hover {
+      text-decoration: underline;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .hash-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a8a;
+      background: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 1240px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .col-arrow {
+        padding-top: 0;
+        transform: rotate(90deg);
+        height: 24px;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .board {
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header class="top-banner">
+      <h1>初級 115.4-1.第二科.(29) 題目解析與架構圖：農業合作社有限 IT 人力自動化建置：Low-Code 平台最適選型</h1>
+      <span class="top-meta">Antigravity 製作版面｜套用 115.4-1.(08) 標準配置</span>
+    </header>
+
+    <section class="main-grid" aria-label="五階段解析與最優先步驟流程">
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 1：場景與需求</h2>
+          <p>（病蟲害照片回報與專家訪查排程）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【業務場景與痛點】</h3>
+            <ul class="clean">
+              <li><strong>流程需求：</strong>農民透過手機 APP 回報田間病蟲害照片後，系統需<mark class="kw-mark">自動通知專家、建立案件紀錄並排程現場訪查</mark>。</li>
+              <li><strong>人力條件：</strong>合作社 IT 人力有限，但「<mark class="kw-mark-blue">僅有一位具備基礎程式概念的人員</mark>」。</li>
+              <li><strong>選型問題：</strong>兼顧實務整合客製（影像/通知/排程邏輯）與人力條件，下列哪種開發方式最適合？</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【題目關鍵字（Keywords）】</h3>
+            <div class="kw-pills">
+              <span class="pill">Low-Code 平台</span>
+              <span class="pill">視覺化拖拉</span>
+              <span class="pill">少量程式碼</span>
+              <span class="pill">基礎程式人員</span>
+              <span class="pill">客製流程自動化</span>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <strong>人力與需求匹配命題：</strong>既有「<strong>一位具基礎程式概念的人員</strong>」就是選 <strong>Low-Code</strong> 而非純 No-Code 或從零寫程式的關鍵線索：拖拉式快速搭建為主，遇複雜排程或串接時可用少量程式碼補齊！
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-green">
+          <h2>階段 2：機制與選型</h2>
+          <p>（正解 C 項 vs 錯置選項 A/B/D）</p>
+        </header>
+        <div class="col2-split">
+          <section class="box-green">
+            <h3 class="sec-title">★ 最適正解：(C) 使用 Low-Code 平台，結合視覺化拖拉與少量程式碼</h3>
+            <ul class="clean">
+              <li><strong>剛剛好匹配資源：</strong>依 IBM Think 與 Microsoft Power Apps 定義，Low-Code 以視覺化拖拉元件與預建工作流加速 80% 開發，同時允許<mark class="kw-mark">唯一具備基礎程式概念的 IT 人員</mark>用少量程式碼處理跨系統串接、圖片上傳或專家輪值排程規則。</li>
+              <li><strong>務實落地：</strong>既有純視覺化平台的高效率，又不像純 No-Code 在細部業務規則卡死，完美契合合作社資源現況。</li>
+            </ul>
+            <div class="rule-callout">
+              <strong>未來如何秒選正解？</strong><br>
+              題幹出現「IT 人力有限，但有具備基礎程式概念的人員＋需串接通知/建檔/排程客製流程」→ 秒選 <strong>Low-Code 平台（視覺化拖拉＋少量程式碼）</strong>！
+            </div>
+          </section>
+
+          <section class="box-red">
+            <h3 class="sec-title">【為何其他選項錯誤？（標示關鍵字）】</h3>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (A) 採用傳統程式開發，從零開始撰寫完整系統：</span>
+              合作社只有一位具基礎概念的人員，從零手寫前後端、資料庫、APP 上傳與通知推播<mark class="kw-mark-red">人力遠遠不足且維運風險極高</mark>。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (B) 使用純粹的 No-Code 平台，完全不需要任何程式技能：</span>
+              純粹 No-Code 面對「手機照片上傳、專家專長配對、排程衝突檢查」等特定農業合作社規則時<mark class="kw-mark-red">容易遇到客製天花板</mark>，且浪費該員基礎程式能力。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (D) 直接購買現成的農業管理軟體，不進行客製化：</span>
+              「不進行客製化」的泛用軟體很難剛好符合該合作社特有的 APP 回報格式、專家通知群組與現場訪查排程規則。
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 3：推論與原理</h2>
+          <p>（開發方式光譜與人力門檻比較）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【No-Code / Low-Code / Pro-Code 資源適配光譜】</h3>
+            <div class="formula-box">
+              <strong>黃金配對：</strong><code>零程式業務人員 ➔ No-Code</code>；<code>有限人力＋具基礎程式概念人員＋跨步驟串接 ➔ Low-Code（拖拉 80% + 少量代碼 20%）</code>；<code>大型專職研發團隊 ➔ Pro-Code 傳統開發</code>。
+            </div>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【網路查證後：四方案場景差異比對】</h3>
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>選項</th>
+                  <th>本質定位</th>
+                  <th>適用／失效關鍵</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>(A)</strong></td>
+                  <td>傳統開發從零撰寫</td>
+                  <td>僅一人具基礎程式，人力與時程無法負擔</td>
+                </tr>
+                <tr>
+                  <td><strong>(B)</strong></td>
+                  <td>純粹 No-Code 零程式</td>
+                  <td>遇特定排程／串接邏輯彈性受限</td>
+                </tr>
+                <tr>
+                  <td><strong>(C)</strong></td>
+                  <td><strong>Low-Code 拖拉＋少量代碼</strong></td>
+                  <td><strong>精準發揮單一基礎程式人力並加速交付</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>(D)</strong></td>
+                  <td>買現成軟體不客製</td>
+                  <td>難貼合特定 APP 回報與專家排程流程</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 4：營運與交付</h2>
+          <p>（農業合作社病蟲害通報系統落地實踐）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【Low-Code 視覺表單＋工作流整合實務】</h3>
+            <ul class="clean">
+              <li><strong>拖拉建立農民回報表單：</strong>利用 Low-Code 表單元件快速搭建手機端拍照上傳、作物別與地理定位選擇介面。</li>
+              <li><strong>自動化案件建檔與派工：</strong>觸發內建 Workflow 自動在案件庫新增編號，依作物／病害類別分派對應領域專家。</li>
+              <li><strong>少量程式碼處理特殊邏輯：</strong>由該名 IT 人員撰寫簡短腳本計算專家可訪查時段衝突、寫入行事曆並格式化推播訊息。</li>
+              <li><strong>預留未來擴充 AI 辨識接口：</strong>日後若加入影像辨識模型 API，僅需於 Low-Code 工作流新增一個 HTTP 呼叫步驟即可。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-amber">
+          <h2>★ 最優先步驟</h2>
+          <p>（Low-Code 農業協作流程建置 5 大步驟）</p>
+        </header>
+        <div class="steps-card">
+          <div class="steps-stack">
+            <div class="step-item">
+              Step 1 盤點通報、建案與排程關鍵欄位
+              <span>定義農民照片、作物別與專家派工規則</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 2 視覺化拖拉建置手機回報介面
+              <span>快速完成拍照上傳與案件狀態查詢畫面</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 3 編排專家通知與自動建檔工作流
+              <span>串接案件資料庫寫入與通訊通知節點</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 4 以少量程式碼補強排程與例外邏輯
+              <span>由具基礎程式人員實作時段衝突檢核</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 5 試行上線並依農民與專家回饋微調
+              <span>持續簡化田間操作步驟並優化派工效率</span>
+            </div>
+          </div>
+
+          <div class="loop-rail" role="img" aria-label="動態回饋迴路：由 Step 5 蒐集農民田間回報與專家排程回饋時，回溯 Step 2/4 快速調整拖拉畫面與少量排程腳本">
+            <svg width="34" height="360" viewBox="0 0 34 360">
+              <path d="M 2 330 H 22 V 32 H 6" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+              <path d="M 11 27 L 4 32 L 11 37" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="24" y="185" fill="#92400e" font-size="10.5" font-weight="800" text-anchor="middle" writing-mode="tb">田間回饋／彈性微調</text>
+            </svg>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="footer-grid" aria-label="題目評估、出題動機與來源歸屬">
+      <article class="foot-card">
+        <header class="foot-head">初級 115.4-1.第二科.(29) 能力範疇評估</header>
+        <div class="foot-body">
+          <p><strong>考題編號：</strong>初級 115.4-1.第二科.(29)</p>
+          <p><strong>官方答案對照：</strong>(C)</p>
+          <p><strong>評定等級：</strong>【初級】能力檢定範疇</p>
+          <p><strong>評估理由：</strong>本題測驗考生依據組織現有人力條件（「僅有一位具基礎程式概念人員」）與客製化需求，正確區分 Low-Code、No-Code 與傳統開發適用時機的初級選型能力。</p>
+        </div>
+      </article>
+
+      <article class="foot-card">
+        <header class="foot-head">題目設計目的說明與確定關鍵字</header>
+        <div class="foot-body">
+          <p><strong>題目設計目的／動機：</strong>檢驗考生能否捕捉題幹「具基礎程式概念人員」這個關鍵線索，選出兼具速度與彈性的 Low-Code 平台（C），避免過度硬寫（A）或過度受限（B、D）。</p>
+          <p><strong>確定關鍵字：</strong></p>
+          <div class="tag-row">
+            <span class="hash-tag">#LowCode</span>
+            <span class="hash-tag">#低程式碼開發</span>
+            <span class="hash-tag">#視覺化拖拉</span>
+            <span class="hash-tag">#少量程式碼</span>
+            <span class="hash-tag">#開發方式選型</span>
+            <span class="hash-tag">#初級第二科(29)</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="foot-card">
+        <header class="foot-head">發明者（年份）、設計目的與來源依據</header>
+        <div class="foot-body">
+          <div class="src-item">
+            <strong>1. Low-Code 定義與與 No-Code 對比：IBM Think（2026-06-23 更新，無單一發明人）</strong><br>
+            《What Is Low-code?》— 定義 Low-Code 以視覺化拖拉元件搭配最少手寫程式碼建立應用與工作流，適合具基礎程式人員快速交付。<br><a href="https://www.ibm.com/think/topics/low-code" target="_blank" rel="noopener">IBM: Low-Code ↗</a>（查核：2026-11-26）
+          </div>
+          <div class="src-item">
+            <strong>2. Low-Code 平台開發指南：Microsoft Power Platform（2026 查核）</strong><br>
+            《Low-code development guide》— 說明結合視覺化建模與少量程式碼即可加速企業／組織自動化流程建置。<br><a href="https://www.microsoft.com/en-us/power-platform/products/power-apps/topics/app-development/low-code-development-guide" target="_blank" rel="noopener">Microsoft Low-Code Guide ↗</a>（查核：2026-11-26）
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

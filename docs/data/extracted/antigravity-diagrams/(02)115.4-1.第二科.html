@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>初級 115.4-1.第二科.(02) 題目解析與架構圖｜PEFT 與 LoRA 低秩適配微調</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --navy: #173464;
+      --navy-2: #1e4280;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --green: #047857;
+      --green-bright: #16a34a;
+      --green-bg: #ecfdf5;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #f59e0b;
+      --slate-bg: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+
+    .board {
+      max-width: 1560px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1.5px solid #94a3b8;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    .top-banner {
+      background: linear-gradient(95deg, var(--navy), var(--navy-2));
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 13px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .top-banner h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .top-meta {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns:
+        minmax(0, 1fr) 22px
+        minmax(0, 1.08fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(240px, 1.02fr);
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .col-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 44px;
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stage-head {
+      border-radius: 7px 7px 0 0;
+      padding: 8px 10px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .stage-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .stage-head p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .head-navy { background: var(--navy); }
+    .head-green { background: var(--green); }
+    .head-amber { background: #f59e0b; color: #ffffff; }
+
+    .tall-card {
+      flex: 1 1 auto;
+      background: var(--slate-bg);
+      border: 1.8px solid var(--navy);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .col2-split {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .box-green {
+      flex: 0.95 1 auto;
+      background: var(--green-bg);
+      border: 2px solid var(--green-bright);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .box-red {
+      flex: 1.15 1 auto;
+      background: var(--red-bg);
+      border: 2px solid #dc2626;
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 11.8px;
+      overflow-wrap: anywhere;
+    }
+
+    .steps-card {
+      flex: 1 1 auto;
+      background: var(--amber-bg);
+      border: 1.8px solid var(--amber-border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .steps-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .step-item {
+      background: #fef3c7;
+      border: 1.3px solid #d97706;
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #78350f;
+      text-align: center;
+      line-height: 1.38;
+      overflow-wrap: anywhere;
+    }
+
+    .step-item span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #92400e;
+      margin-top: 2px;
+    }
+
+    .step-down {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 16px;
+    }
+
+    .loop-rail {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sec-title {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .box-green .sec-title { color: #065f46; }
+    .box-red .sec-title { color: #991b1b; }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 16px;
+    }
+
+    ul.clean li {
+      margin-bottom: 5px;
+    }
+
+    .kw-mark {
+      background: #fef08a;
+      color: #713f12;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-blue {
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-red {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+
+    .rule-callout {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px dashed #16a34a;
+      font-size: 11.5px;
+      color: #064e3b;
+    }
+
+    .opt-block {
+      margin-bottom: 7px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #fca5a5;
+    }
+
+    .opt-block:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .opt-tag {
+      font-weight: 800;
+      color: #991b1b;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .mini-table th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .formula-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 3.5px solid var(--navy);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 11.3px;
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .foot-card {
+      background: var(--slate-bg);
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-size: 11.8px;
+    }
+
+    .foot-head {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .foot-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .foot-body p {
+      margin: 0;
+    }
+
+    .src-item {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    .src-item a {
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .src-item a:hover {
+      text-decoration: underline;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .hash-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a8a;
+      background: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 1240px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .col-arrow {
+        padding-top: 0;
+        transform: rotate(90deg);
+        height: 24px;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .board {
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <header class="top-banner">
+      <h1>初級 115.4-1.第二科.(02) 題目解析與架構圖：LLM 企業微調資源受限下的 PEFT 與 LoRA 技術選型</h1>
+      <span class="top-meta">Antigravity 製作版面｜套用 115.4-1.(08) 標準配置</span>
+    </header>
+
+    <section class="main-grid" aria-label="五階段解析與最優先步驟流程">
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 1：場景與需求</h2>
+          <p>（GPU 記憶體受限下的微調難題）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【業務場景與痛點】</h3>
+            <ul class="clean">
+              <li><strong>應用目標：</strong>企業需將大型語言模型（LLM）針對<mark class="kw-mark">企業專屬知識</mark>進行 Fine-tuning。</li>
+              <li><strong>硬體瓶頸：</strong>內部 <mark class="kw-mark">GPU 運算資源與記憶體嚴重受限</mark>，無法負擔全參數微調（Full Fine-Tuning）的梯度與優化器狀態開銷。</li>
+              <li><strong>核心問題：</strong>哪一種 <mark class="kw-mark-blue">PEFT（參數高效微調）</mark>技術能在維持效能下，顯著降低需更新的參數數量？</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【題目關鍵字（Keywords）】</h3>
+            <div class="kw-pills">
+              <span class="pill">PEFT</span>
+              <span class="pill">LoRA 低秩適配</span>
+              <span class="pill">Fine-tuning</span>
+              <span class="pill">GPU 記憶體受限</span>
+              <span class="pill">凍結預訓練權重</span>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <strong>技術選型命題：</strong>必須同時滿足「屬於 <strong>PEFT 參數更新方法</strong>」與「大幅減少可訓練參數（Trainable Parameters）」兩大條件。
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-green">
+          <h2>階段 2：機制與選型</h2>
+          <p>（正解 D 項 vs 錯置選項 A/B/C）</p>
+        </header>
+        <div class="col2-split">
+          <section class="box-green">
+            <h3 class="sec-title">★ 最適正解：(D) 低秩適配（Low-Rank Adaptation, LoRA）</h3>
+            <ul class="clean">
+              <li><strong>核心機制：</strong>凍結原預訓練權重矩陣 <code>W₀</code>，僅在旁路注入兩個低秩分解矩陣 <code>ΔW = BA</code>（秩 <code>r ≪ d,k</code>），大幅縮減可訓練參數量（實證於 GPT-3 175B 可降約萬倍參數量級，常見實務可減少約 90%+ 顯存與梯度開銷）。</li>
+              <li><strong>部署優勢：</strong>推論時可將 <code>BA</code> 合併回 <code>W₀</code>，達到<strong>零額外推論延遲（Zero Inference Latency）</strong>。</li>
+            </ul>
+            <div class="rule-callout">
+              <strong>未來如何秒選正解？</strong><br>
+              題幹出現「LLM 微調 + GPU/記憶體受限 + PEFT 降低更新參數量」→ 直接鎖定 <strong>LoRA（低秩適配）</strong>！
+            </div>
+          </section>
+
+          <section class="box-red">
+            <h3 class="sec-title">【為何其他選項錯誤？（標示關鍵字）】</h3>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (A) 知識蒸餾（Knowledge Distillation）：</span>
+              屬<mark class="kw-mark-red">模型壓縮／遷移訓練架構</mark>（Teacher→Student 小模型），須從頭或重新訓練學生模型，並非凍結原模型權重的 PEFT 技術。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (B) 提示詞工程（Prompt Engineering）：</span>
+              僅在推論輸入端調整文字提示，<mark class="kw-mark-red">完全不更新模型參數</mark>，因此不屬於 Fine-tuning 或 PEFT 微調技術。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (C) 梯度凍結（Gradient Freezing）：</span>
+              僅將部分層設為不計算梯度（屬基礎訓練技巧），<mark class="kw-mark-red">並非標準 PEFT 低秩參數適配技術</mark>，大幅削減效能損失風險亦不如 LoRA 精準。
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 3：推論與原理</h2>
+          <p>（LoRA 低秩矩陣分解與四方案比較）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【LoRA 數學架構與參數縮減原理】</h3>
+            <div class="formula-box">
+              <strong>旁路更新式：</strong><code>h = W₀x + ΔWx = W₀x + BAx</code>，其中 <code>W₀ ∈ ℝ^(d×k)</code> 凍結，僅訓練 <code>B ∈ ℝ^(d×r)</code> 與 <code>A ∈ ℝ^(r×k)</code>（<code>r ≪ min(d,k)</code>），可訓練參數由 <code>d×k</code> 驟降至 <code>r(d+k)</code>。
+            </div>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【網路查證後：四方案場景差異比對】</h3>
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>選項</th>
+                  <th>本質定位</th>
+                  <th>適用／失效關鍵</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>(A)</strong></td>
+                  <td>Teacher-Student 蒸餾</td>
+                  <td>模型壓縮，非單模型 PEFT 微調</td>
+                </tr>
+                <tr>
+                  <td><strong>(B)</strong></td>
+                  <td>推論端 Prompt 設計</td>
+                  <td>不更新權重，非 Fine-tuning</td>
+                </tr>
+                <tr>
+                  <td><strong>(C)</strong></td>
+                  <td>局部層凍結訓練</td>
+                  <td>缺乏低秩適配結構，非標準 PEFT</td>
+                </tr>
+                <tr>
+                  <td><strong>(D)</strong></td>
+                  <td><strong>LoRA 低秩適配</strong></td>
+                  <td><strong>PEFT 代表技術，凍結主幹只訓低秩矩陣</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 4：營運與交付</h2>
+          <p>（資源受限企業微調落地架構）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【企業 PEFT / LoRA 微調實務流程】</h3>
+            <ul class="clean">
+              <li><strong>基礎模型凍結：</strong>載入預訓練 LLM（可搭配 4-bit/8-bit QLoRA 量化進一步壓低 VRAM），鎖定全部主幹權重。</li>
+              <li><strong>注入 Adapter：</strong>於 Transformer Attention 投影層（<code>q_proj, v_proj</code> 等）掛載指定 Rank（如 <code>r=8/16</code>）之低秩矩陣。</li>
+              <li><strong>任務微調與驗證：</strong>僅計算極少數 Adapter 梯度與優化器狀態，以企業 QA／知識文件完成領域適配。</li>
+              <li><strong>多租戶熱切換或合併：</strong>依業務線儲存輕量 Adapter 權重檔（數十 MB），或合併至主幹模型零延遲上線。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <article class="stage-col">
+        <header class="stage-head head-amber">
+          <h2>★ 最優先步驟</h2>
+          <p>（LoRA 參數高效微調 5 大步驟）</p>
+        </header>
+        <div class="steps-card">
+          <div class="steps-stack">
+            <div class="step-item">
+              Step 1 盤點 GPU 顯存與基準模型
+              <span>評估可容納之模型規格與量化位元</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 2 凍結主幹並注入 LoRA 層
+              <span>設定 Rank r、Alpha 與目標投影矩陣</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 3 以企業資料進行低成本微調
+              <span>僅更新低秩矩陣 B、A 之少量參數</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 4 評估領域準確度與泛化表現
+              <span>驗證保留通用能力同時提升專屬知識</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 5 合併權重或掛載 Adapter 部署
+              <span>隨業務資料更新獨立替換輕量適配器</span>
+            </div>
+          </div>
+
+          <div class="loop-rail" role="img" aria-label="動態回饋迴路：由 Step 5 部署後收集新業務知識或錯題回饋，回溯 Step 2/3 重新微調輕量 LoRA Adapter">
+            <svg width="34" height="360" viewBox="0 0 34 360">
+              <path d="M 2 330 H 22 V 32 H 6" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+              <path d="M 11 27 L 4 32 L 11 37" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="24" y="185" fill="#92400e" font-size="10.5" font-weight="800" text-anchor="middle" writing-mode="tb">知識更新／重訓適配器</text>
+            </svg>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="footer-grid" aria-label="題目評估、出題動機與來源歸屬">
+      <article class="foot-card">
+        <header class="foot-head">初級 115.4-1.第二科.(02) 能力範疇評估</header>
+        <div class="foot-body">
+          <p><strong>考題編號：</strong>初級 115.4-1.第二科.(02)</p>
+          <p><strong>官方答案對照：</strong>(D)</p>
+          <p><strong>評定等級：</strong>【初級】能力檢定範疇</p>
+          <p><strong>評估理由：</strong>本題聚焦 PEFT 核心代表技術 LoRA 的名詞辨識與「降低可訓練參數量」之應用定位，不需推導矩陣分解細節，屬生成式 AI 應用規劃初級核心觀念。</p>
+        </div>
+      </article>
+
+      <article class="foot-card">
+        <header class="foot-head">題目設計目的說明與確定關鍵字</header>
+        <div class="foot-body">
+          <p><strong>題目設計目的／動機：</strong>檢驗考生面對「GPU 資源受限下的 LLM 微調」時，能否區分參數高效微調 LoRA（D）與蒸餾（A）、不改參數的提示工程（B）及一般凍結技巧（C）。</p>
+          <p><strong>確定關鍵字：</strong></p>
+          <div class="tag-row">
+            <span class="hash-tag">#PEFT</span>
+            <span class="hash-tag">#LoRA</span>
+            <span class="hash-tag">#低秩適配</span>
+            <span class="hash-tag">#FineTuning</span>
+            <span class="hash-tag">#參數高效微調</span>
+            <span class="hash-tag">#初級第二科(02)</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="foot-card">
+        <header class="foot-head">發明者（年份）、設計目的與來源依據</header>
+        <div class="foot-body">
+          <div class="src-item">
+            <strong>1. LoRA 代表論文：Edward J. Hu et al. (2021/2022, Microsoft)</strong><br>
+            《LoRA: Low-Rank Adaptation of Large Language Models》— <strong>設計目的：</strong>凍結預訓練權重並注入可訓練低秩矩陣，大幅減少微調參數量與記憶體開銷。<br><a href="https://arxiv.org/abs/2106.09685" target="_blank" rel="noopener">arXiv:2106.09685 ↗</a>（查核：2026-11-26）
+          </div>
+          <div class="src-item">
+            <strong>2. PEFT 分類與實作文件：Hugging Face PEFT（PEFT 無單一發明人）</strong><br>
+            說明 LoRA 為 PEFT 核心方法之一，可大幅減少可訓練參數並保持與全參數微調相近效能。<br><a href="https://huggingface.co/docs/peft/en/package_reference/lora" target="_blank" rel="noopener">HF PEFT Docs ↗</a>（查核：2026-11-26）
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

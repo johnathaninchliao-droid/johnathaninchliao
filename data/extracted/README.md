@@ -33,3 +33,21 @@ adds the image paths to that question. These paths open the original PNG files
 under `../originals/詳解/`; the original files are not modified or OCR-merged
 into text yet. Run `python src\build_explanation_index.py` before
 `python src\build_question_bank.py` when the explanation PNG set changes.
+
+Files that are not meant to be published to GitHub belong under
+`../originals/`, including Notebook Gemini explanation JSON, source drafts,
+notebook-derived documents, and generated images that still require layout or
+content adjustment. OpenCode should revise these files only locally against the
+source material and the five documentation steps, then place only the reviewed,
+publishable result in the GitHub answer framework. The original PDF and
+reference files must not be overwritten or moved.
+
+## Antigravity answer diagrams
+
+The 115.4-1 second-subject diagrams for questions 1–50 are linked from the
+matching answer feedback using the stable `PDF filename#qN` question IDs.
+`antigravity_diagram_index.js` provides those links. Publishable copies are
+staged under `data/extracted/antigravity-diagrams/` and mirrored in
+`docs/data/extracted/antigravity-diagrams/`; the Antigravity source files under
+`data/extracted/詳解.圖解(antigravity)/` remain untouched. Human final review is
+still required before these trial pages are committed.
