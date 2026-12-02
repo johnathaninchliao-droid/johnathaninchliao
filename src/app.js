@@ -84,6 +84,8 @@ const feedback = document.querySelector("#feedback");
 const feedbackText = document.querySelector("#feedback-text");
 const sourceLink = document.querySelector("#source-link");
 const explanationLinks = document.querySelector("#explanation-links");
+const frameworkContainer = document.querySelector("#framework-container");
+const frameworkTarget = document.querySelector("#framework-target");
 const previousButton = document.querySelector("#previous-question");
 const checkButton = document.querySelector("#check-answer");
 const nextButton = document.querySelector("#next-question");
@@ -576,6 +578,10 @@ function renderQuestion() {
   } else {
     sourceLink.hidden = true;
     explanationLinks.replaceChildren();
+    if (frameworkContainer && frameworkTarget) {
+      frameworkTarget.replaceChildren();
+      frameworkContainer.hidden = true;
+    }
   }
 
   previousButton.disabled = currentQuestionIndex === 0;
@@ -617,18 +623,6 @@ function showAnswerFeedback(question) {
     `#page=${question.source_page}`;
   sourceLink.textContent = `查看原始試題第 ${question.source_page} 頁`;
   sourceLink.hidden = false;
-  const diagramPath =
-    window.ANTIGRAVITY_DIAGRAMS &&
-    window.ANTIGRAVITY_DIAGRAMS[question.id];
-  if (diagramPath) {
-    const link = document.createElement("a");
-    link.className = "antigravity-diagram-link";
-    link.href = new URL(`../${diagramPath}`, document.baseURI).href;
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.textContent = `查看 Antigravity 圖解（第 ${question.number} 題） ↗`;
-    sourceLink.insertAdjacentElement("afterend", link);
-  }
   explanationLinks.replaceChildren();
   for (const [index, imagePath] of (question.explanation_images || []).entries()) {
     const link = document.createElement("a");
@@ -643,6 +637,33 @@ function showAnswerFeedback(question) {
         ? "查看詳解圖"
         : `查看詳解圖 ${index + 1}`);
     explanationLinks.append(link);
+  }
+
+  const diagramPath =
+    window.ANTIGRAVITY_DIAGRAMS &&
+    window.ANTIGRAVITY_DIAGRAMS[question.id];
+  if (diagramPath) {
+    const link = document.createElement("a");
+    link.className = "antigravity-diagram-link";
+    link.href = new URL(`../${diagramPath}`, document.baseURI).href;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = `查看 Antigravity 圖解（第 ${question.number} 題） ↗`;
+    sourceLink.insertAdjacentElement("afterend", link);
+  }
+
+  if (frameworkContainer && frameworkTarget) {
+    if (
+      typeof window.renderAnswerFramework === "function" &&
+      window.EXPLANATION_ANSWERS &&
+      window.EXPLANATION_ANSWERS[question.id]
+    ) {
+      window.renderAnswerFramework(question.id, frameworkTarget);
+      frameworkContainer.hidden = false;
+    } else {
+      frameworkTarget.replaceChildren();
+      frameworkContainer.hidden = true;
+    }
   }
 }
 
@@ -676,6 +697,10 @@ function checkAnswer() {
     feedbackText.textContent = "請先選擇一個答案。";
     sourceLink.hidden = true;
     explanationLinks.replaceChildren();
+    if (frameworkContainer && frameworkTarget) {
+      frameworkTarget.replaceChildren();
+      frameworkContainer.hidden = true;
+    }
     feedback.hidden = false;
     return;
   }

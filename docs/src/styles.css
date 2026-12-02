@@ -409,6 +409,567 @@ h2 {
   background: #e0e7ff;
 }
 
+.explanation-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 4px;
+}
+
+/* ==========================================================================
+   Answer Framework 深度解析與架構圖 (RWD 動態渲染)
+   ========================================================================== */
+.framework-details {
+  margin-top: 14px;
+  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+}
+
+.framework-summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--blue);
+  padding: 8px 14px;
+  background: #eff6ff;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  user-select: none;
+  font-size: 0.92rem;
+  transition: background-color 0.2s ease;
+}
+
+.framework-summary:hover {
+  background: #dbeafe;
+}
+
+.framework-target {
+  margin-top: 14px;
+}
+
+.answer-framework {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 10px 30px rgba(30, 58, 95, 0.08);
+  color: #16213c;
+}
+
+/* 標題列 */
+.af-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  margin-bottom: 18px;
+  background: linear-gradient(100deg, #1e3a8a, #2557a7 55%, #0e7490);
+  border-radius: 10px;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.18);
+}
+
+.af-badge {
+  flex: 0 0 auto;
+  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.af-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.af-category {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  opacity: 0.88;
+}
+
+/* 題目對應的四步驟流程與回饋圖 */
+.af-process {
+  margin-bottom: 18px;
+}
+
+.af-process-heading {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.af-process-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.af-process-flow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.af-process-step {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #fde68a;
+  border-top: 3px solid #d97706;
+  border-radius: 9px;
+  background: #fffbeb;
+}
+
+.af-process-number {
+  display: inline-flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #d97706;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.af-process-text {
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.af-process-arrow {
+  display: flex;
+  flex: 0 0 14px;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 20px;
+}
+
+.af-loop-figure {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 5px;
+  border: 1.5px dashed #fca5a5;
+  border-radius: 9px;
+  background: #fef2f2;
+  color: #b91c1c;
+  text-align: center;
+}
+
+.af-loop-title {
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.af-loop-arrow {
+  position: relative;
+  display: block;
+  width: 0;
+  height: 40px;
+  border-left: 2px dashed #dc2626;
+  font-size: 0;
+}
+
+.af-loop-arrow::before {
+  position: absolute;
+  top: -11px;
+  left: -13px;
+  color: #dc2626;
+  content: "↑";
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.af-loop-caption {
+  font-size: 9px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.af-explanation-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+/* Other question layouts retain the original five-column renderer. */
+.af-flow {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 18px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.af-stage {
+  flex: 1 1 0;
+  min-width: 165px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.af-steps-stage {
+  flex: 1.15 1 0;
+  min-width: 185px;
+}
+
+.af-stage-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.af-stage-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.af-tone-blue .af-stage-num { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.af-tone-green .af-stage-num { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.af-tone-violet .af-stage-num { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+.af-tone-amber .af-stage-num { background: linear-gradient(135deg, #f59e0b, #d97706); }
+
+.af-arrow {
+  display: flex;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 20px;
+}
+
+.af-explanation-grid .af-stage {
+  min-width: 0;
+}
+
+.af-explanation-grid .af-stage-num {
+  display: none;
+}
+
+.af-stage-head {
+  display: flex;
+  align-items: center;
+  padding: 0 2px;
+}
+
+.af-stage-name {
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.af-tone-blue .af-stage-name { color: #2563eb; }
+.af-tone-green .af-stage-name { color: #16a34a; }
+.af-tone-violet .af-stage-name { color: #7c3aed; }
+
+/* 卡片與內文 */
+.af-box {
+  flex: 1 1 0;
+  padding: 10px 11px;
+  background: #fff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  box-shadow: 0 3px 10px rgba(30, 58, 95, 0.05);
+  min-width: 0;
+}
+
+.af-box-title {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #cbd5e1;
+  font-size: 12px;
+  font-weight: 800;
+  color: #16213c;
+}
+
+.af-subhead {
+  margin: 8px 0 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #16213c;
+}
+
+.af-subhead:first-child {
+  margin-top: 0;
+}
+
+.af-text {
+  margin: 0 0 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.af-dots {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.af-dots li {
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.af-numbered {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.af-numbered li {
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+
+.af-keyword-line {
+  margin: 6px 0;
+  padding: 5px 7px;
+  background: #eff6ff;
+  border-radius: 6px;
+  color: #1d4ed8;
+  font-size: 10.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.af-conclusion {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  background: #eff6ff;
+  border-left: 3px solid #2563eb;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+/* 欄 2：綠紅框 */
+.af-split {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 0;
+}
+
+.af-green {
+  background: #f0fdf4;
+  border-color: #86efac;
+  border-left: 4px solid #16a34a;
+}
+
+.af-green .af-box-title {
+  color: #15803d;
+  border-bottom-color: #bbf7d0;
+}
+
+.af-red {
+  background: #fef2f2;
+  border-color: #fecaca;
+  border-left: 4px solid #dc2626;
+}
+
+.af-red .af-box-title {
+  color: #b91c1c;
+  border-bottom-color: #fecaca;
+}
+
+.af-option {
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.af-option-label {
+  display: block;
+  color: #b91c1c;
+  font-weight: 800;
+}
+
+.af-option-title {
+  display: block;
+  font-weight: 700;
+  color: #374151;
+}
+
+.af-option-reason {
+  display: block;
+  color: #9f3b3b;
+  overflow-wrap: anywhere;
+}
+
+/* Legacy vertical priority-step panel for other question layouts. */
+.af-steps-box {
+  flex: 1 1 0;
+  padding: 9px;
+  background: #fffbeb;
+  border: 2px dashed #f59e0b;
+  border-radius: 9px;
+}
+
+.af-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 5px 7px;
+  background: #fff;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+
+.af-step-label {
+  flex: 0 0 auto;
+  color: #d97706;
+  font-weight: 800;
+}
+
+.af-step-text { overflow-wrap: anywhere; }
+.af-step-arrow {
+  margin: 2px 0;
+  color: #d97706;
+  font-size: 12px;
+  line-height: 1;
+  text-align: center;
+}
+
+.af-loop-note {
+  margin-top: 7px;
+  padding: 5px 6px;
+  border: 1.5px dashed #dc2626;
+  border-radius: 6px;
+  color: #b91c1c;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* 下方三塊 */
+.af-footer {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.af-foot-left { border-left: 4px solid #2563eb; }
+.af-foot-mid { border-left: 4px solid #eab308; background: #fffbeb; }
+.af-foot-right { border-left: 4px solid #16a34a; }
+
+.af-level {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 9px;
+  background: #2563eb;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.af-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 7px;
+  margin-top: 5px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 10px;
+}
+
+.af-source-name { font-size: 10px; }
+.af-source-meta { color: #64748b; }
+.af-source-link { color: #2563eb; font-weight: 700; text-decoration: none; }
+.af-source-link:hover { text-decoration: underline; }
+
+/* RWD 響應式佈局 (平板/手機) */
+@media (max-width: 900px) {
+  .af-flow {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .af-arrow {
+    height: 18px;
+    flex-basis: 18px;
+    transform: rotate(90deg);
+  }
+  .af-stage { min-width: 0; }
+  .af-steps-stage { flex: 1 1 0; }
+  .af-process-layout {
+    grid-template-columns: minmax(0, 1fr) 88px;
+  }
+  .af-explanation-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .af-footer {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .af-process-layout {
+    grid-template-columns: 1fr;
+  }
+  .af-process-flow {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .af-process-step {
+    min-height: 54px;
+  }
+  .af-process-arrow {
+    transform: rotate(90deg);
+    height: 16px;
+    flex-basis: 16px;
+  }
+  .af-loop-figure {
+    min-height: 80px;
+    flex-direction: row;
+    gap: 12px;
+  }
+  .af-explanation-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .quiz-controls {
   display: flex;
   justify-content: space-between;

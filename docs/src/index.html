@@ -7,7 +7,9 @@
     <title>AI 應用規劃師｜歷屆試題</title>
     <link rel="stylesheet" href="./styles.css">
     <script src="../data/extracted/questions.js" defer></script>
+    <script src="../data/extracted/answer_framework_data.js" defer></script>
     <script src="../data/extracted/antigravity_diagram_index.js" defer></script>
+    <script src="./answer_framework.js" defer></script>
     <script src="./app.js" defer></script>
   </head>
   <body>
@@ -87,6 +89,11 @@
           <div class="feedback" id="feedback" role="status" hidden>
             <p id="feedback-text"></p>
             <a id="source-link" target="_blank" rel="noopener"></a>
+            <div class="explanation-links" id="explanation-links"></div>
+            <details class="framework-details" id="framework-container" hidden open>
+              <summary class="framework-summary">📐 查看題目深度解析與架構圖</summary>
+              <div id="framework-target" class="framework-target"></div>
+            </details>
           </div>
           <div class="quiz-controls">
             <button class="secondary-button" id="previous-question" type="button">上一題</button>
