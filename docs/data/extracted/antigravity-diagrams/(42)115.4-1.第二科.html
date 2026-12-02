@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>初級 115.4-1.第二科.(42) 題目解析與架構圖｜同態加密（Homomorphic Encryption）密文計算</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --navy: #173464;
+      --navy-2: #1e4280;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --green: #047857;
+      --green-bright: #16a34a;
+      --green-bg: #ecfdf5;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #f59e0b;
+      --slate-bg: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+
+    .board {
+      max-width: 1560px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1.5px solid #94a3b8;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    /* 頂部深藍標題橫幅（對齊 115.4-1.(08)） */
+    .top-banner {
+      background: linear-gradient(95deg, var(--navy), var(--navy-2));
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 13px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .top-banner h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .top-meta {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    /* 5 欄主流程網格（欄間放精準 SVG 箭頭） */
+    .main-grid {
+      display: grid;
+      grid-template-columns:
+        minmax(0, 1fr) 22px
+        minmax(0, 1.08fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(240px, 1.02fr);
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .col-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 44px;
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stage-head {
+      border-radius: 7px 7px 0 0;
+      padding: 8px 10px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .stage-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .stage-head p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .head-navy { background: var(--navy); }
+    .head-green { background: var(--green); }
+    .head-amber { background: #f59e0b; color: #ffffff; }
+
+    /* 欄 1、3、4 單一高框 */
+    .tall-card {
+      flex: 1 1 auto;
+      background: var(--slate-bg);
+      border: 1.8px solid var(--navy);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    /* 欄 2：上下分割綠紅框（嚴格套用 115.4-1.(08)） */
+    .col2-split {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .box-green {
+      flex: 0.95 1 auto;
+      background: var(--green-bg);
+      border: 2px solid var(--green-bright);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .box-red {
+      flex: 1.15 1 auto;
+      background: var(--red-bg);
+      border: 2px solid #dc2626;
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 11.8px;
+      overflow-wrap: anywhere;
+    }
+
+    /* 欄 5：最優先步驟 + 右側垂直反饋迴路 */
+    .steps-card {
+      flex: 1 1 auto;
+      background: var(--amber-bg);
+      border: 1.8px solid var(--amber-border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .steps-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .step-item {
+      background: #fef3c7;
+      border: 1.3px solid #d97706;
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #78350f;
+      text-align: center;
+      line-height: 1.38;
+      overflow-wrap: anywhere;
+    }
+
+    .step-item span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #92400e;
+      margin-top: 2px;
+    }
+
+    .step-down {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 16px;
+    }
+
+    .loop-rail {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sec-title {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .box-green .sec-title { color: #065f46; }
+    .box-red .sec-title { color: #991b1b; }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 16px;
+    }
+
+    ul.clean li {
+      margin-bottom: 5px;
+    }
+
+    .kw-mark {
+      background: #fef08a;
+      color: #713f12;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-blue {
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-red {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+
+    .rule-callout {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px dashed #16a34a;
+      font-size: 11.5px;
+      color: #064e3b;
+    }
+
+    .opt-block {
+      margin-bottom: 7px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #fca5a5;
+    }
+
+    .opt-block:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .opt-tag {
+      font-weight: 800;
+      color: #991b1b;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .mini-table th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .formula-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 3.5px solid var(--navy);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 11.3px;
+    }
+
+    /* 下方三欄（左下：難度評估、中下：題目目的與關鍵字、右下：發明者與來源依據） */
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .foot-card {
+      background: var(--slate-bg);
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-size: 11.8px;
+    }
+
+    .foot-head {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .foot-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .foot-body p {
+      margin: 0;
+    }
+
+    .src-item {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    .src-item a {
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .src-item a:hover {
+      text-decoration: underline;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .hash-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a8a;
+      background: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 1240px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .col-arrow {
+        padding-top: 0;
+        transform: rotate(90deg);
+        height: 24px;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .board {
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <!-- 頂部橫幅 -->
+    <header class="top-banner">
+      <h1>初級 115.4-1.第二科.(42) 題目解析與架構圖：加密狀態下直接進行 AI 模型計算：同態加密（HE）</h1>
+      <span class="top-meta">Antigravity 製作版面｜套用 115.4-1.(08) 標準配置</span>
+    </header>
+
+    <!-- 五欄主體 -->
+    <section class="main-grid" aria-label="五階段解析與最優先步驟流程">
+
+      <!-- 階段 1：場景與需求 -->
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 1：場景與需求</h2>
+          <p>（敏感資料集中訓練且須全程加密計算）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【業務場景與痛點】</h3>
+            <ul class="clean">
+              <li><strong>安全前提：</strong>企業欲利用含敏感資訊的資料進行 AI 模型訓練，政策嚴格要求<mark class="kw-mark">原始資料不得外洩</mark>。</li>
+              <li><strong>部署條件：</strong>資料<mark class="kw-mark-blue">可集中於安全環境中處理</mark>（不要求分散留存各地）。</li>
+              <li><strong>關鍵技術條件：</strong>要求在資料使用過程中，「<mark class="kw-mark">即使資料處於加密狀態，仍能完成模型計算</mark>」。</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【題目關鍵字（Keywords）】</h3>
+            <div class="kw-pills">
+              <span class="pill">同態加密</span>
+              <span class="pill">密文計算</span>
+              <span class="pill">隱私計算</span>
+              <span class="pill">集中式環境</span>
+              <span class="pill">加密不解密</span>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <strong>隱私強化技術（PETs）選型命題：</strong>看到兩個關鍵線索同時成立：「<strong>資料可集中</strong>」＋「<strong>處於加密狀態仍能計算</strong>」→ 唯一直接對應的密碼學技術就是<strong>同態加密</strong>！
+          </div>
+        </div>
+      </article>
+
+      <!-- 箭頭 1 -> 2 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 階段 2：機制與選型（Col 2 上下綠紅框） -->
+      <article class="stage-col">
+        <header class="stage-head head-green">
+          <h2>階段 2：機制與選型</h2>
+          <p>（正解 B 項 vs 錯置選項 A/C/D）</p>
+        </header>
+        <div class="col2-split">
+          <!-- 上綠框：正解 + 網路比對說明 + 未來選答規則 -->
+          <section class="box-green">
+            <h3 class="sec-title">★ 最適正解：(B) 同態加密（Homomorphic Encryption）</h3>
+            <ul class="clean">
+              <li><strong>核心機制：</strong>同態加密具備數學代數同態性（<code>Dec(Eval(f, Enc(x))) = f(x)</code>），讓運算節點在不持有私鑰、不解密明文的情況下，直接對<mark class="kw-mark">密文執行加法與乘法等模型運算</mark>，最後再由私鑰持有者解密取得正確計算結果。</li>
+              <li><strong>網路比對優勢：</strong>相較聯邦學習（資料不集中）、零知識證明（僅驗證真偽）與匿名化（明文泛化），只有同態加密實現「加密狀態下完成計算」。</li>
+            </ul>
+            <div class="rule-callout">
+              <strong>未來如何秒選正解？</strong><br>
+              題幹出現「<strong>即使資料處於加密狀態，仍能完成模型計算</strong>」→ 無條件秒選 <strong>同態加密（Homomorphic Encryption）</strong>！
+            </div>
+          </section>
+
+          <!-- 下紅框：錯置選項剖析（標示關鍵字） -->
+          <section class="box-red">
+            <h3 class="sec-title">【為何其他選項錯誤？（標示關鍵字）】</h3>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (A) 聯邦學習（Federated Learning）：</span>
+              核心精神是「<mark class="kw-mark-red">資料留存本地端、不集中原始資料</mark>」，僅上傳模型梯度／權重聚合；與題幹「資料可集中於安全環境＋密文直接計算」設定不同。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (C) 零知識證明（Zero-knowledge Proof）：</span>
+              目的是向驗證者證明「某陳述為真或計算合規」，同時不揭露秘密本身，屬於<mark class="kw-mark-red">密碼學驗證協議</mark>，而非用來執行加密資料的訓練計算。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (D) 資料匿名化（Data Anonymization）：</span>
+              透過刪除識別碼、雜湊或泛化降低識別性，計算時資料本質仍是<mark class="kw-mark-red">明文（非加密密文）</mark>且存在連結再識別風險。
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <!-- 箭頭 2 -> 3 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 階段 3：推論與原理 -->
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 3：推論與原理</h2>
+          <p>（四大隱私強化技術（PETs）核心機制對比）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【同態加密數學直覺與 PETs 定位區分】</h3>
+            <div class="formula-box">
+              <strong>同態加密核心式：</strong><code>Enc(a) ⊕ Enc(b) = Enc(a + b)</code> 與 <code>Enc(a) ⊗ Enc(b) = Enc(a × b)</code>。<br>Gentry (2009) 透過理想格與 Bootstrapping 消除噪聲累積，實現任意深度的密文電路運算（FHE）。
+            </div>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【網路查證後：四方案場景差異比對】</h3>
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>選項</th>
+                  <th>本質定位</th>
+                  <th>適用／失效關鍵</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>(A)</strong></td>
+                  <td>分散式訓練（資料不集中）</td>
+                  <td>資料留本地傳梯度；不負責密文直接算</td>
+                </tr>
+                <tr>
+                  <td><strong>(B)</strong></td>
+                  <td><strong>密文直接計算（HE）</strong></td>
+                  <td><strong>不解密即可在集中安全環境完成運算</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>(C)</strong></td>
+                  <td>真實性證明協議（ZKP）</td>
+                  <td>證明「我知道/算對了」，非訓練計算框架</td>
+                </tr>
+                <tr>
+                  <td><strong>(D)</strong></td>
+                  <td>明文去識別化／泛化</td>
+                  <td>資料未處於密文態，不可逆改寫原值</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <!-- 箭頭 3 -> 4 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 階段 4：營運與交付 -->
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 4：營運與交付</h2>
+          <p>（同態加密在企業 AI 的實務導入考量）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【系統資料流與落地實踐】</h3>
+            <ul class="clean">
+              <li><strong>分級選用方案：</strong>全同態加密（FHE）算力開銷極高，實務常針對線性層或特定特徵聚合使用部分／近似同態加密（如 CKKS 支援浮點向量）。</li>
+              <li><strong>金鑰託管分離：</strong>資料擁有方保留私鑰並於安全端加密資料與解密結果；運算環境僅取得公鑰與密文執行計算。</li>
+              <li><strong>混合防線：</strong>在集中安全環境可搭配硬體可信執行環境（TEE）或權限稽核，兼顧效能與高機敏法遵要求。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 箭頭 4 -> 5 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 第 5 欄：最優先步驟 + 右側垂直回饋迴路 -->
+      <article class="stage-col">
+        <header class="stage-head head-amber">
+          <h2>★ 最優先步驟</h2>
+          <p>（同態加密 AI 運算 5 步驟）</p>
+        </header>
+        <div class="steps-card">
+          <div class="steps-stack">
+            <div class="step-item">
+              Step 1 資料擁有方產生公私鑰對
+              <span>私鑰嚴格留存本地受控環境</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 2 以公鑰將敏感訓練資料加密
+              <span>產出密文並傳送至集中運算區</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 3 在密文狀態下執行模型運算
+              <span>全程不解密明文（加法／乘法電路）</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 4 產出加密的模型參數或推論結果
+              <span>回傳給授權的私鑰持有方</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 5 私鑰解密驗收並監控運算噪聲
+              <span>評估精度損耗與重新加密（Bootstrapping）</span>
+            </div>
+          </div>
+
+          <!-- 右側垂直反饋迴路 SVG -->
+          <div class="loop-rail" role="img" aria-label="動態回饋迴路：由 Step 5 解密精度與噪聲評估回饋至 Step 3 調整多項式近似或安全參數">
+            <svg width="34" height="360" viewBox="0 0 34 360">
+              <path d="M 2 330 H 22 V 32 H 6" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+              <path d="M 11 27 L 4 32 L 11 37" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="24" y="185" fill="#92400e" font-size="10.5" font-weight="800" text-anchor="middle" writing-mode="tb">精度回饋／調整加密參數</text>
+            </svg>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 下方三欄（左下／中下／右下） -->
+    <section class="footer-grid" aria-label="題目評估、出題動機與來源歸屬">
+      <!-- 左下角：題號與初級/適中級範圍評估 -->
+      <article class="foot-card">
+        <header class="foot-head">初級 115.4-1.第二科.(42) 能力範疇評估</header>
+        <div class="foot-body">
+          <p><strong>考題編號：</strong>初級 115.4-1.第二科.(42)</p>
+          <p><strong>官方答案對照：</strong>(B)</p>
+          <p><strong>評定等級：</strong>【初級】（跨適中級隱私計算概念辨析）</p>
+          <p><strong>評估理由：</strong>題幹考驗對四種主流隱私保護技術（聯邦學習、同態加密、零知識證明、匿名化）的定義與核心功能區分，不涉及格密碼數學推導，屬初級安全規劃常見對比題。</p>
+        </div>
+      </article>
+
+      <!-- 中下角：題目設計目的或動機說明與關鍵字 -->
+      <article class="foot-card">
+        <header class="foot-head">題目設計目的說明與確定關鍵字</header>
+        <div class="foot-body">
+          <p><strong>題目設計目的／動機：</strong>檢驗考生是否能精準掌握 Privacy-Enhancing Technologies（PETs）各技術的適用邊界，特別是「加密狀態下直接運算＝同態加密」與「資料留本地＝聯邦學習」之差異。</p>
+          <p><strong>確定關鍵字：</strong></p>
+          <div class="tag-row">
+            <span class="hash-tag">#同態加密</span>
+            <span class="hash-tag">#密文計算</span>
+            <span class="hash-tag">#聯邦學習對比</span>
+            <span class="hash-tag">#零知識證明</span>
+            <span class="hash-tag">#隱私強化技術</span>
+            <span class="hash-tag">#初級第二科(42)</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 右下角：來源依據（發明者／論文作者、年份、設計目的） -->
+      <article class="foot-card">
+        <header class="foot-head">發明者（年份）、設計目的與來源依據</header>
+        <div class="foot-body">
+          <div class="src-item">
+            <strong>1. 全同態加密奠基：Craig Gentry (2009, Stanford / IBM Research)</strong><br>
+            博士論文／STOC 2009《Fully Homomorphic Encryption Using Ideal Lattices》— <strong>設計目的：</strong>提出首個可行之全同態加密構造（含 Bootstrapping），允許第三方在不解密密文的前提下執行任意計算。<br>依據：MIT / Stanford Gentry 2009 原著（查核：2026-11-26）
+          </div>
+          <div class="src-item">
+            <strong>2. 錯置對照來源（聯邦學習／零知識證明）：</strong><br>
+            Brendan McMahan et al. (2017, Google) 提出聯邦學習（資料不離開本地裝置）；Shafi Goldwasser, Silvio Micali & Charles Rackoff (1985) 確立零知識證明（驗證陳述真偽而不揭露資訊）。<br>依據：原論文公開文獻定義（查核：2026-11-26）
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

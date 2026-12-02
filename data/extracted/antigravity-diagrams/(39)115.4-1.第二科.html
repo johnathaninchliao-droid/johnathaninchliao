@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>初級 115.4-1.第二科.(39) 題目解析與架構圖｜資料層面隱私保護（最小化與去識別化）</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --navy: #173464;
+      --navy-2: #1e4280;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --green: #047857;
+      --green-bright: #16a34a;
+      --green-bg: #ecfdf5;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #f59e0b;
+      --slate-bg: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+
+    .board {
+      max-width: 1560px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1.5px solid #94a3b8;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    /* 頂部深藍標題橫幅（對齊 115.4-1.(08)） */
+    .top-banner {
+      background: linear-gradient(95deg, var(--navy), var(--navy-2));
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 13px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .top-banner h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .top-meta {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    /* 5 欄主流程網格（欄間放精準 SVG 箭頭） */
+    .main-grid {
+      display: grid;
+      grid-template-columns:
+        minmax(0, 1fr) 22px
+        minmax(0, 1.08fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(240px, 1.02fr);
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .col-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 44px;
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stage-head {
+      border-radius: 7px 7px 0 0;
+      padding: 8px 10px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .stage-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .stage-head p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .head-navy { background: var(--navy); }
+    .head-green { background: var(--green); }
+    .head-amber { background: #f59e0b; color: #ffffff; }
+
+    /* 欄 1、3、4 單一高框 */
+    .tall-card {
+      flex: 1 1 auto;
+      background: var(--slate-bg);
+      border: 1.8px solid var(--navy);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    /* 欄 2：上下分割綠紅框（嚴格套用 115.4-1.(08)） */
+    .col2-split {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .box-green {
+      flex: 0.95 1 auto;
+      background: var(--green-bg);
+      border: 2px solid var(--green-bright);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .box-red {
+      flex: 1.15 1 auto;
+      background: var(--red-bg);
+      border: 2px solid #dc2626;
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 11.8px;
+      overflow-wrap: anywhere;
+    }
+
+    /* 欄 5：最優先步驟 + 右側垂直反饋迴路 */
+    .steps-card {
+      flex: 1 1 auto;
+      background: var(--amber-bg);
+      border: 1.8px solid var(--amber-border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .steps-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .step-item {
+      background: #fef3c7;
+      border: 1.3px solid #d97706;
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #78350f;
+      text-align: center;
+      line-height: 1.38;
+      overflow-wrap: anywhere;
+    }
+
+    .step-item span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #92400e;
+      margin-top: 2px;
+    }
+
+    .step-down {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 16px;
+    }
+
+    .loop-rail {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sec-title {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .box-green .sec-title { color: #065f46; }
+    .box-red .sec-title { color: #991b1b; }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 16px;
+    }
+
+    ul.clean li {
+      margin-bottom: 5px;
+    }
+
+    .kw-mark {
+      background: #fef08a;
+      color: #713f12;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-blue {
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-red {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+
+    .rule-callout {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px dashed #16a34a;
+      font-size: 11.5px;
+      color: #064e3b;
+    }
+
+    .opt-block {
+      margin-bottom: 7px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #fca5a5;
+    }
+
+    .opt-block:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .opt-tag {
+      font-weight: 800;
+      color: #991b1b;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .mini-table th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .formula-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 3.5px solid var(--navy);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 11.3px;
+    }
+
+    /* 下方三欄（左下：難度評估、中下：題目目的與關鍵字、右下：發明者與來源依據） */
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .foot-card {
+      background: var(--slate-bg);
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-size: 11.8px;
+    }
+
+    .foot-head {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .foot-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .foot-body p {
+      margin: 0;
+    }
+
+    .src-item {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    .src-item a {
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .src-item a:hover {
+      text-decoration: underline;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .hash-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a8a;
+      background: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 1240px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .col-arrow {
+        padding-top: 0;
+        transform: rotate(90deg);
+        height: 24px;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .board {
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <!-- 頂部橫幅 -->
+    <header class="top-banner">
+      <h1>初級 115.4-1.第二科.(39) 題目解析與架構圖：客服引用交易資料之隱私防護：資料最小化與去識別化</h1>
+      <span class="top-meta">Antigravity 製作版面｜套用 115.4-1.(08) 標準配置</span>
+    </header>
+
+    <!-- 五欄主體 -->
+    <section class="main-grid" aria-label="五階段解析與最優先步驟流程">
+
+      <!-- 階段 1：場景與需求 -->
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 1：場景與需求</h2>
+          <p>（法遵要求從「資料層面」降低個資暴露）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【業務場景與痛點】</h3>
+            <ul class="clean">
+              <li><strong>業務場景：</strong>企業導入生成式 AI 客服系統，需處理顧客查詢並<mark class="kw-mark">引用歷史交易資料</mark>。</li>
+              <li><strong>法遵警示：</strong>不當處理顧客個人資料（PII）將引發嚴重的<mark class="kw-mark-red">合規與法律責任</mark>。</li>
+              <li><strong>題幹指定切入點：</strong>專案初期希望從「<mark class="kw-mark-blue">資料層面</mark>」源頭降低敏感資訊暴露風險。</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【題目關鍵字（Keywords）】</h3>
+            <div class="kw-pills">
+              <span class="pill">資料最小化</span>
+              <span class="pill">去識別化</span>
+              <span class="pill">PII 個資保護</span>
+              <span class="pill">資料層面防護</span>
+              <span class="pill">法遵風險</span>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <strong>防護層級定位命題：</strong>資安防線有「資料層、存取權限層、儲存加密層、輸出審查層」——題幹明確指定從<strong>資料層面</strong>下手，意即「別把多餘與可識別的個資餵進模型」！
+          </div>
+        </div>
+      </article>
+
+      <!-- 箭頭 1 -> 2 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 階段 2：機制與選型（Col 2 上下綠紅框） -->
+      <article class="stage-col">
+        <header class="stage-head head-green">
+          <h2>階段 2：機制與選型</h2>
+          <p>（正解 D 項 vs 錯置選項 A/B/C）</p>
+        </header>
+        <div class="col2-split">
+          <!-- 上綠框：正解 + 網路比對說明 + 未來選答規則 -->
+          <section class="box-green">
+            <h3 class="sec-title">★ 最適正解：(D) 僅提供必要資料或數據欄位與去識別化策略，減少模型接觸可識別個資</h3>
+            <ul class="clean">
+              <li><strong>核心機制：</strong>落實 GDPR 與 NIST 倡議的 <mark class="kw-mark">資料最小化（Data Minimization）</mark>與<mark class="kw-mark">去識別化（De-identification）</mark>，在資料進入模型管線前即移除或替換姓名、身分證字號、卡號等直接／準識別欄位。</li>
+              <li><strong>網路比對優勢：</strong>從源頭減少模型接觸敏感資料，既可防止 Prompt 洩漏與記憶外溢，又符合「隱私預設設計（Privacy by Design）」原則。</li>
+            </ul>
+            <div class="rule-callout">
+              <strong>未來如何秒選正解？</strong><br>
+              題幹強調「專案初期從<strong>資料層面</strong>降低個資／敏感資訊暴露風險」→ 鎖定「<strong>僅提供必要欄位（最小化）＋去識別化</strong>」！
+            </div>
+          </section>
+
+          <!-- 下紅框：錯置選項剖析（標示關鍵字） -->
+          <section class="box-red">
+            <h3 class="sec-title">【為何其他選項錯誤？（標示關鍵字）】</h3>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (A) 強化模型輸出審查與遮罩機制，以過濾可能出現的敏感資訊：</span>
+              屬於<mark class="kw-mark-red">輸出層（Output Guardrails）</mark>的補救過濾，模型本身仍已接觸並處理原始敏感個資，無法從資料源頭降低暴露風險。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (B) 設定 AI 回覆範圍與角色權限，限制其存取特定類型資料：</span>
+              屬於<mark class="kw-mark-red">存取控制層（Access Control）</mark>與行為邊界管理，而非針對資料內容本身的最小化與去識別處理。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (C) 將資料集中於加密儲存環境，並加強系統存取控管：</span>
+              屬於<mark class="kw-mark-red">基礎設施／靜態儲存層安全</mark>；當資料解密送入模型推論時，模型仍直接暴露於完整個資之中。
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <!-- 箭頭 2 -> 3 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 階段 3：推論與原理 -->
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 3：推論與原理</h2>
+          <p>（縱深防禦四層次與資料源頭治理比較）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【Privacy by Design：四層級防護對照】</h3>
+            <div class="formula-box">
+              <strong>1. 資料層（Data Layer，本題核心）：</strong>欄位裁剪（最小化）＋遮罩／代號化（去識別化）。<br><strong>2. 儲存層：</strong>靜態加密（C）。<br><strong>3. 存取層：</strong>RBAC 權限控管（B）。<br><strong>4. 輸出層：</strong>DLP 輸出審查過濾（A）。
+            </div>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【網路查證後：四方案場景差異比對】</h3>
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>選項</th>
+                  <th>本質定位</th>
+                  <th>適用／失效關鍵</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>(A)</strong></td>
+                  <td>輸出層過濾</td>
+                  <td>事後遮罩，模型端仍已接觸原始個資</td>
+                </tr>
+                <tr>
+                  <td><strong>(B)</strong></td>
+                  <td>存取權限層</td>
+                  <td>控制誰能查，未處理送入欄位敏感度</td>
+                </tr>
+                <tr>
+                  <td><strong>(C)</strong></td>
+                  <td>儲存與系統層</td>
+                  <td>保護靜態資料庫，未處理推論時資料暴露</td>
+                </tr>
+                <tr>
+                  <td><strong>(D)</strong></td>
+                  <td><strong>資料源頭層（正解）</strong></td>
+                  <td><strong>最小必要欄位＋去識別化，源頭減量最徹底</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <!-- 箭頭 3 -> 4 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 階段 4：營運與交付 -->
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 4：營運與交付</h2>
+          <p>（客服交易資料去識別化實作流程）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【系統資料流與落地實踐】</h3>
+            <ul class="clean">
+              <li><strong>必要欄位白名單：</strong>檢視客服問答所需（如訂單狀態、商品品項、金額區間），剔除出生年月日、完整地址與卡號。</li>
+              <li><strong>動態去識別化管線：</strong>送入 LLM 前以匿名代號（Tokenization / Pseudonymization，如 <code>[USER_01]</code>）替換真實身分。</li>
+              <li><strong>安全還原顯示：</strong>僅在前端應用程式驗證使用者登入後，於顯示層依需要回填必要資訊，模型全程零接觸真實 PII。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 箭頭 4 -> 5 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 第 5 欄：最優先步驟 + 右側垂直回饋迴路 -->
+      <article class="stage-col">
+        <header class="stage-head head-amber">
+          <h2>★ 最優先步驟</h2>
+          <p>（資料層面隱私防護 5 步驟）</p>
+        </header>
+        <div class="steps-card">
+          <div class="steps-stack">
+            <div class="step-item">
+              Step 1 盤點交易資料中的 PII 敏感欄位
+              <span>區分直接識別碼與準識別碼</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 2 執行欄位最小化裁剪
+              <span>僅保留回答客服查詢必要之欄位</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 3 實施去識別化與假名替換
+              <span>將真實個資替換為不可逆或受控代號</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 4 送入 AI 模型進行檢索與回覆生成
+              <span>模型僅在去識別資料上進行推論</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 5 定期稽核再識別風險與外洩日誌
+              <span>驗證 k-匿名性與輸出殘留風險</span>
+            </div>
+          </div>
+
+          <!-- 右側垂直反饋迴路 SVG -->
+          <div class="loop-rail" role="img" aria-label="動態回饋迴路：由 Step 5 再識別風險稽核回饋修訂 Step 2 欄位白名單與 Step 3 去識別化規則">
+            <svg width="34" height="360" viewBox="0 0 34 360">
+              <path d="M 2 330 H 22 V 32 H 6" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+              <path d="M 11 27 L 4 32 L 11 37" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="24" y="185" fill="#92400e" font-size="10.5" font-weight="800" text-anchor="middle" writing-mode="tb">稽核回饋／強化去識別化</text>
+            </svg>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 下方三欄（左下／中下／右下） -->
+    <section class="footer-grid" aria-label="題目評估、出題動機與來源歸屬">
+      <!-- 左下角：題號與初級/適中級範圍評估 -->
+      <article class="foot-card">
+        <header class="foot-head">初級 115.4-1.第二科.(39) 能力範疇評估</header>
+        <div class="foot-body">
+          <p><strong>考題編號：</strong>初級 115.4-1.第二科.(39)</p>
+          <p><strong>官方答案對照：</strong>(D)</p>
+          <p><strong>評定等級：</strong>【初級】能力檢定範疇</p>
+          <p><strong>評估理由：</strong>本題測驗企業導入 AI 時最基礎的「資料治理與隱私保護（資料最小化、去識別化）」觀念，並考驗層級區辨力（資料層 vs 輸出層 vs 儲存層），屬初級必備素養。</p>
+        </div>
+      </article>
+
+      <!-- 中下角：題目設計目的或動機說明與關鍵字 -->
+      <article class="foot-card">
+        <header class="foot-head">題目設計目的說明與確定關鍵字</header>
+        <div class="foot-body">
+          <p><strong>題目設計目的／動機：</strong>檢驗考生面對「法遵要求從資料層面降低個資風險」時，能否辨識「只給必要欄位＋去識別化」為源頭防護，而不與輸出遮罩或儲存加密混淆。</p>
+          <p><strong>確定關鍵字：</strong></p>
+          <div class="tag-row">
+            <span class="hash-tag">#資料最小化</span>
+            <span class="hash-tag">#去識別化</span>
+            <span class="hash-tag">#PII保護</span>
+            <span class="hash-tag">#PrivacyByDesign</span>
+            <span class="hash-tag">#初級第二科(39)</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 右下角：來源依據（發明者／論文作者、年份、設計目的） -->
+      <article class="foot-card">
+        <header class="foot-head">發明者（年份）、設計目的與來源依據</header>
+        <div class="foot-body">
+          <div class="src-item">
+            <strong>1. 美國國家標準暨技術研究院：NIST SP 800-122 (2010)</strong><br>
+            《Guide to Protecting the Confidentiality of Personally Identifiable Information (PII)》— <strong>設計目的：</strong>明確提出將 PII 蒐集與使用限制於最小必要範圍，並採用去識別化降低暴露風險。<br>依據：NIST SP 800-122 官方標準（查核：2026-11-26）
+          </div>
+          <div class="src-item">
+            <strong>2. k-匿名性去識別化理論：Latanya Sweeney (2002)</strong><br>
+            論文《k-anonymity: A Model for Protecting Privacy》(IJUFKS 2002) — <strong>設計目的：</strong>透過泛化與抑制處理準識別欄位，防止去識別資料透過外部連結攻擊遭還原。<br>依據：Sweeney 2002 原著（查核：2026-11-26）
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

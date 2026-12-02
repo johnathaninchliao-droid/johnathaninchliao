@@ -518,6 +518,7 @@ function renderQuestion() {
     return;
   }
 
+  clearAntigravityDiagramLink();
   quizMeta.replaceChildren();
   const badges = [
     `${question.year} 年 ${question.session}`,
@@ -597,7 +598,15 @@ function updateQuizProgress() {
     ` · 已作答 ${answeredCount} 題 · 答對 ${correctCount} 題`;
 }
 
+function clearAntigravityDiagramLink() {
+  const link = feedback.querySelector(".antigravity-diagram-link");
+  if (link) {
+    link.remove();
+  }
+}
+
 function showAnswerFeedback(question) {
+  clearAntigravityDiagramLink();
   const isCorrect = selectedAnswers.get(question.id) === question.answer;
   feedback.classList.toggle("is-correct", isCorrect);
   feedbackText.textContent = isCorrect
@@ -608,6 +617,18 @@ function showAnswerFeedback(question) {
     `#page=${question.source_page}`;
   sourceLink.textContent = `查看原始試題第 ${question.source_page} 頁`;
   sourceLink.hidden = false;
+  const diagramPath =
+    window.ANTIGRAVITY_DIAGRAMS &&
+    window.ANTIGRAVITY_DIAGRAMS[question.id];
+  if (diagramPath) {
+    const link = document.createElement("a");
+    link.className = "antigravity-diagram-link";
+    link.href = new URL(`../${diagramPath}`, document.baseURI).href;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = `查看 Antigravity 圖解（第 ${question.number} 題） ↗`;
+    sourceLink.insertAdjacentElement("afterend", link);
+  }
   explanationLinks.replaceChildren();
   for (const [index, imagePath] of (question.explanation_images || []).entries()) {
     const link = document.createElement("a");

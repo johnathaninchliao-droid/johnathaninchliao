@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>初級 115.4-1.第二科.(48) 題目解析與架構圖｜資料漂移（Data Drift / Concept Drift）</title>
+  <style>
+    :root {
+      --bg: #eef2f7;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --navy: #173464;
+      --navy-2: #1e4280;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --green: #047857;
+      --green-bright: #16a34a;
+      --green-bg: #ecfdf5;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #f59e0b;
+      --slate-bg: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+    }
+
+    .board {
+      max-width: 1560px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1.5px solid #94a3b8;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    }
+
+    /* 頂部深藍標題橫幅（對齊 115.4-1.(08)） */
+    .top-banner {
+      background: linear-gradient(95deg, var(--navy), var(--navy-2));
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 13px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .top-banner h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .top-meta {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    /* 5 欄主流程網格（欄間放精準 SVG 箭頭） */
+    .main-grid {
+      display: grid;
+      grid-template-columns:
+        minmax(0, 1fr) 22px
+        minmax(0, 1.08fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(0, 1fr) 22px
+        minmax(240px, 1.02fr);
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .col-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 44px;
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .stage-head {
+      border-radius: 7px 7px 0 0;
+      padding: 8px 10px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .stage-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .stage-head p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      opacity: 0.9;
+    }
+
+    .head-navy { background: var(--navy); }
+    .head-green { background: var(--green); }
+    .head-amber { background: #f59e0b; color: #ffffff; }
+
+    /* 欄 1、3、4 單一高框 */
+    .tall-card {
+      flex: 1 1 auto;
+      background: var(--slate-bg);
+      border: 1.8px solid var(--navy);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    /* 欄 2：上下分割綠紅框（嚴格套用 115.4-1.(08)） */
+    .col2-split {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 8px;
+    }
+
+    .box-green {
+      flex: 0.95 1 auto;
+      background: var(--green-bg);
+      border: 2px solid var(--green-bright);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .box-red {
+      flex: 1.15 1 auto;
+      background: var(--red-bg);
+      border: 2px solid #dc2626;
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 11.8px;
+      overflow-wrap: anywhere;
+    }
+
+    /* 欄 5：最優先步驟 + 右側垂直反饋迴路 */
+    .steps-card {
+      flex: 1 1 auto;
+      background: var(--amber-bg);
+      border: 1.8px solid var(--amber-border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      padding: 12px 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 36px;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .steps-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .step-item {
+      background: #fef3c7;
+      border: 1.3px solid #d97706;
+      border-radius: 6px;
+      padding: 8px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #78350f;
+      text-align: center;
+      line-height: 1.38;
+      overflow-wrap: anywhere;
+    }
+
+    .step-item span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #92400e;
+      margin-top: 2px;
+    }
+
+    .step-down {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 16px;
+    }
+
+    .loop-rail {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sec-title {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .box-green .sec-title { color: #065f46; }
+    .box-red .sec-title { color: #991b1b; }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 16px;
+    }
+
+    ul.clean li {
+      margin-bottom: 5px;
+    }
+
+    .kw-mark {
+      background: #fef08a;
+      color: #713f12;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-blue {
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-mark-red {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-weight: 700;
+    }
+
+    .kw-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e0e7ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+    }
+
+    .rule-callout {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px dashed #16a34a;
+      font-size: 11.5px;
+      color: #064e3b;
+    }
+
+    .opt-block {
+      margin-bottom: 7px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #fca5a5;
+    }
+
+    .opt-block:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .opt-tag {
+      font-weight: 800;
+      color: #991b1b;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: #ffffff;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .mini-table th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 800;
+    }
+
+    .formula-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 3.5px solid var(--navy);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 11.3px;
+    }
+
+    /* 下方三欄（左下：難度評估、中下：題目目的與關鍵字、右下：發明者與來源依據） */
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .foot-card {
+      background: var(--slate-bg);
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      font-size: 11.8px;
+    }
+
+    .foot-head {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .foot-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .foot-body p {
+      margin: 0;
+    }
+
+    .src-item {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+
+    .src-item a {
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .src-item a:hover {
+      text-decoration: underline;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .hash-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a8a;
+      background: #dbeafe;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 1240px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .col-arrow {
+        padding-top: 0;
+        transform: rotate(90deg);
+        height: 24px;
+      }
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .board {
+        box-shadow: none;
+        border: 1px solid #94a3b8;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="board">
+    <!-- 頂部橫幅 -->
+    <header class="top-banner">
+      <h1>初級 115.4-1.第二科.(48) 題目解析與架構圖：線上模型準確率隨時間衰退：資料統計特徵改變（Drift）</h1>
+      <span class="top-meta">Antigravity 製作版面｜套用 115.4-1.(08) 標準配置</span>
+    </header>
+
+    <!-- 五欄主體 -->
+    <section class="main-grid" aria-label="五階段解析與最優先步驟流程">
+
+      <!-- 階段 1：場景與需求 -->
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 1：場景與需求</h2>
+          <p>（線上推薦系統上線數月後效能下滑）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【業務場景與痛點】</h3>
+            <ul class="clean">
+              <li><strong>上線前表現：</strong>模型在<mark class="kw-mark">測試階段表現良好</mark>（代表測試集泛化沒問題、架構與特徵設計當初有效）。</li>
+              <li><strong>上線後異常：</strong>部署數月後，點擊率與預測準確度<mark class="kw-mark-red">逐漸下降</mark>。</li>
+              <li><strong>關鍵線索：</strong>分析發現「<mark class="kw-mark-blue">近期使用者行為模式與模型訓練期間的資料特徵出現顯著變化</mark>」。</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【題目關鍵字（Keywords）】</h3>
+            <div class="kw-pills">
+              <span class="pill">Data Drift</span>
+              <span class="pill">Concept Drift</span>
+              <span class="pill">Covariate Shift</span>
+              <span class="pill">模型退化</span>
+              <span class="pill">線上監控</span>
+            </div>
+          </div>
+
+          <div class="formula-box">
+            <strong>上線後衰退歸因命題：</strong>「測試表現好 → 上線數月後變差 → 使用者行為與訓練期特徵差異擴大」＝ 世界變了但模型還停在過去，標準的<strong>資料漂移（Distribution / Concept Drift）</strong>！
+          </div>
+        </div>
+      </article>
+
+      <!-- 箭頭 1 -> 2 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 階段 2：機制與選型（Col 2 上下綠紅框） -->
+      <article class="stage-col">
+        <header class="stage-head head-green">
+          <h2>階段 2：機制與選型</h2>
+          <p>（正解 C 項 vs 錯置選項 A/B/D）</p>
+        </header>
+        <div class="col2-split">
+          <!-- 上綠框：正解 + 網路比對說明 + 未來選答規則 -->
+          <section class="box-green">
+            <h3 class="sec-title">★ 最適正解：(C) 資料統計特徵隨時間改變，影響模型推論效果</h3>
+            <ul class="clean">
+              <li><strong>核心機制：</strong>真實環境的資料分布並非靜態；當使用者偏好、季節潮流或市場環境改變時，線上輸入分布 <code>P(X)</code>（Data/Covariate Drift）或輸入與目標關聯 <code>P(Y|X)</code>（Concept Drift）<mark class="kw-mark">隨時間發生偏移</mark>，導致既有模型決策邊界失效。</li>
+              <li><strong>網路比對優勢：</strong>Gama et al. (2014)《A Survey on Concept Drift Adaptation》與 Shimodaira (2000) 均明確定義此「非平穩環境統計特徵時變現象」。</li>
+            </ul>
+            <div class="rule-callout">
+              <strong>未來如何秒選正解？</strong><br>
+              題幹出現「<strong>測試階段良好，上線數月後下降＋使用者行為／資料特徵隨時間顯著變化</strong>」→ 秒選「<strong>資料統計特徵隨時間改變（Drift）</strong>」！
+            </div>
+          </section>
+
+          <!-- 下紅框：錯置選項剖析（標示關鍵字） -->
+          <section class="box-red">
+            <h3 class="sec-title">【為何其他選項錯誤？（標示關鍵字）】</h3>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (A) 模型過度擬合訓練資料，無法泛化至未知樣本：</span>
+              若過度擬合（Overfitting），在<mark class="kw-mark-red">測試階段就會表現不佳</mark>；題幹明確表示測試階段表現良好，是上線「數月後」因行為改變才下滑。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (B) 特徵工程設計不佳，導致輸入資訊不足：</span>
+              若特徵設計先天不良，測試期同樣難以有好表現，不會等到上線數月且<mark class="kw-mark-red">隨使用者行為演變</mark>才逐步惡化。
+            </div>
+            <div class="opt-block">
+              <span class="opt-tag">[錯] (D) 系統資料結構調整，造成特徵欄位錯置：</span>
+              欄位錯置屬於程式 Bug 或 Schema 破壞，通常是<mark class="kw-mark-red">上線改版瞬間斷崖式崩潰</mark>，且題幹明確指出是「使用者行為模式變化」而非系統欄位改錯。
+            </div>
+          </section>
+        </div>
+      </article>
+
+      <!-- 箭頭 2 -> 3 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 階段 3：推論與原理 -->
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 3：推論與原理</h2>
+          <p>（靜態訓練問題 vs 動態上線漂移區別）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【分布偏移（Data Drift & Concept Drift）數學定義】</h3>
+            <div class="formula-box">
+              <strong>1. Data / Covariate Drift：</strong><code>P_online(X) ≠ P_train(X)</code>（輸入行為分布改變，如客群或熱門品類變動）。<br><strong>2. Concept Drift：</strong><code>P_online(Y|X) ≠ P_train(Y|X)</code>（相同特徵對應的點擊意願改變）。兩者皆屬「資料統計特徵隨時間改變」。
+            </div>
+          </div>
+
+          <div>
+            <h3 class="sec-title">【網路查證後：四方案場景差異比對】</h3>
+            <table class="mini-table">
+              <thead>
+                <tr>
+                  <th>選項</th>
+                  <th>本質定位</th>
+                  <th>適用／失效關鍵</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>(A)</strong></td>
+                  <td>Overfitting 過度擬合</td>
+                  <td>測試集就會差，不符「測試良好、數月後下降」</td>
+                </tr>
+                <tr>
+                  <td><strong>(B)</strong></td>
+                  <td>特徵工程不佳</td>
+                  <td>先天資訊不足無法解釋測試期表現良好</td>
+                </tr>
+                <tr>
+                  <td><strong>(C)</strong></td>
+                  <td><strong>資料統計特徵時變（Drift）</strong></td>
+                  <td><strong>精準解釋「上線數月行為變化導致效能退化」</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>(D)</strong></td>
+                  <td>系統欄位錯置</td>
+                  <td>屬工程 Schema 錯誤，非行為模式演變現象</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <!-- 箭頭 3 -> 4 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 階段 4：營運與交付 -->
+      <article class="stage-col">
+        <header class="stage-head head-navy">
+          <h2>階段 4：營運與交付</h2>
+          <p>（MLOps 模型漂移監控與再訓練落地）</p>
+        </header>
+        <div class="tall-card">
+          <div>
+            <h3 class="sec-title">【系統資料流與落地實踐】</h3>
+            <ul class="clean">
+              <li><strong>統計漂移監測：</strong>上線後持續計算 PSI（Population Stability Index）或 KL 散度／KS 檢定，比對線上特徵分布與訓練基準分布差異。</li>
+              <li><strong>業務指標預警：</strong>同步追蹤 CTR（點擊率）、轉換率與預測誤差趨勢，設定自動化告警門檻。</li>
+              <li><strong>滑動視窗再訓練（CT）：</strong>當偵測到顯著漂移時，以近期代表性行為資料觸發模型重新訓練與灰度替換。</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- 箭頭 4 -> 5 -->
+      <div class="col-arrow" aria-hidden="true">
+        <svg width="22" height="24" viewBox="0 0 22 24">
+          <path d="M2 12 H16 M11 6 L18 12 L11 18" fill="none" stroke="#173464" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 第 5 欄：最優先步驟 + 右側垂直回饋迴路 -->
+      <article class="stage-col">
+        <header class="stage-head head-amber">
+          <h2>★ 最優先步驟</h2>
+          <p>（模型漂移偵測與調適 5 步驟）</p>
+        </header>
+        <div class="steps-card">
+          <div class="steps-stack">
+            <div class="step-item">
+              Step 1 留存訓練期資料統計分布基準
+              <span>記錄各關鍵特徵分布與測試表現</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 2 部署模型並收集線上推論日誌
+              <span>持續紀錄近期使用者行為與特徵</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 3 計算漂移指標與點擊率趨勢
+              <span>比對特徵統計變化與準確率下滑</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 4 確認 Drift 類型並蒐集新樣本
+              <span>納入近期行為模式與標籤回饋</span>
+            </div>
+            <div class="step-down" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 16 16">
+                <path d="M8 1 V13 M4 9 L8 14 L12 9" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="step-item">
+              Step 5 觸發模型再訓練並灰度上線
+              <span>更新模型決策邊界以貼合現況</span>
+            </div>
+          </div>
+
+          <!-- 右側垂直反饋迴路 SVG -->
+          <div class="loop-rail" role="img" aria-label="動態回饋迴路：由 Step 5 新訓練模型上線後的新基準回饋至 Step 1 持續進入下一輪漂移監控">
+            <svg width="34" height="360" viewBox="0 0 34 360">
+              <path d="M 2 330 H 22 V 32 H 6" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+              <path d="M 11 27 L 4 32 L 11 37" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="24" y="185" fill="#92400e" font-size="10.5" font-weight="800" text-anchor="middle" writing-mode="tb">持續監控／定期重訓</text>
+            </svg>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 下方三欄（左下／中下／右下） -->
+    <section class="footer-grid" aria-label="題目評估、出題動機與來源歸屬">
+      <!-- 左下角：題號與初級/適中級範圍評估 -->
+      <article class="foot-card">
+        <header class="foot-head">初級 115.4-1.第二科.(48) 能力範疇評估</header>
+        <div class="foot-body">
+          <p><strong>考題編號：</strong>初級 115.4-1.第二科.(48)</p>
+          <p><strong>官方答案對照：</strong>(C)</p>
+          <p><strong>評定等級：</strong>【初級】能力檢定範疇</p>
+          <p><strong>評估理由：</strong>本題測驗機器學習系統維運（MLOps）最經典的觀念「資料漂移／概念漂移（Data/Concept Drift）」，並將其與過擬合（Overfitting）明確區隔，屬初級核心必考題。</p>
+        </div>
+      </article>
+
+      <!-- 中下角：題目設計目的或動機說明與關鍵字 -->
+      <article class="foot-card">
+        <header class="foot-head">題目設計目的說明與確定關鍵字</header>
+        <div class="foot-body">
+          <p><strong>題目設計目的／動機：</strong>檢驗考生是否能從「測試表現佳、上線數月才隨使用者行為改變而退化」的時間線索，正確判斷為資料統計特徵隨時間改變（Drift），而非過擬合或程式錯置。</p>
+          <p><strong>確定關鍵字：</strong></p>
+          <div class="tag-row">
+            <span class="hash-tag">#DataDrift</span>
+            <span class="hash-tag">#ConceptDrift</span>
+            <span class="hash-tag">#CovariateShift</span>
+            <span class="hash-tag">#模型維運</span>
+            <span class="hash-tag">#MLOps</span>
+            <span class="hash-tag">#初級第二科(48)</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 右下角：來源依據（發明者／論文作者、年份、設計目的） -->
+      <article class="foot-card">
+        <header class="foot-head">發明者（年份）、設計目的與來源依據</header>
+        <div class="foot-body">
+          <div class="src-item">
+            <strong>1. Concept Drift 經典綜述：João Gama et al. (2014)</strong><br>
+            論文《A Survey on Concept Drift Adaptation》(ACM Computing Surveys, 2014) — <strong>設計目的：</strong>系統化定義非平穩環境中資料與目標統計特徵隨時間變化之成因、偵測方法與適應策略。<br>依據：ACM Computing Surveys 2014（查核：2026-11-26）
+          </div>
+          <div class="src-item">
+            <strong>2. Covariate Shift 統計基礎：Hidetoshi Shimodaira (2000)</strong><br>
+            論文《Improving predictive inference under covariate shift by weighting the log-likelihood function》(JSPI, 2000) — <strong>設計目的：</strong>揭示訓練與線上輸入特徵分布 <code>P(X)</code> 改變時如何造成推論準度退化與修正原理。<br>依據：Shimodaira 2000 原著（查核：2026-11-26）
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
