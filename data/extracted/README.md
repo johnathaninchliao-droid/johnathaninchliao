@@ -40,10 +40,24 @@ into text yet. Run `python src\build_explanation_index.py` before
 Files that are not meant to be published to GitHub belong under
 `../originals/`, including Notebook Gemini explanation JSON, source drafts,
 notebook-derived documents, and generated images that still require layout or
-content adjustment. OpenCode should revise these files only locally against the
-source material and the five documentation steps, then place only the reviewed,
-publishable result in the GitHub answer framework. The original PDF and
-reference files must not be overwritten or moved.
+content adjustment. OpenCode's full working notes remain separate from the
+website data; only user-approved, publishable text is generated for the
+OpenCode confirmation page. The structured answer framework remains a separate
+website feature. The original PDF and reference files must not be overwritten
+or moved.
+
+## OpenCode text confirmations
+
+The six OpenCode verification sets contain 300 question records. After approval
+for publication, run `python src\build_opencode_confirmations.py` to validate
+their question IDs, official answer letters, and source-page references against
+`questions.js`. The source Markdown is read from
+`詳解.文字.推論.來源出處確認與補充(opencode)/`; the script then generates
+`opencode_text_confirmation_index.js` and
+`opencode_text_confirmation_data.js`. The generated data is mirrored under
+`docs\data\extracted\` for GitHub Pages. The dedicated page links records from
+the matching question feedback and keeps the original OpenCode Markdown files
+unchanged.
 
 ## Antigravity answer diagrams
 

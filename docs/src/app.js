@@ -623,10 +623,9 @@ function updateQuizProgress() {
 }
 
 function clearAntigravityDiagramLink() {
-  const link = feedback.querySelector(".antigravity-diagram-link");
-  if (link) {
-    link.remove();
-  }
+  feedback
+    .querySelectorAll(".antigravity-diagram-link, .opencode-confirmation-link")
+    .forEach((link) => link.remove());
 }
 
 function showAnswerFeedback(question) {
@@ -667,6 +666,20 @@ function showAnswerFeedback(question) {
     link.target = "_blank";
     link.rel = "noopener";
     link.textContent = `查看 Antigravity 圖解（第 ${question.number} 題） ↗`;
+    sourceLink.insertAdjacentElement("afterend", link);
+  }
+
+  const textConfirmationIndex =
+    window.OPENCODE_TEXT_CONFIRMATIONS_INDEX || [];
+  if (textConfirmationIndex.some((entry) => entry.id === question.id)) {
+    const link = document.createElement("a");
+    link.className = "opencode-confirmation-link";
+    const url = new URL("./opencode_text_confirmation.html", document.baseURI);
+    url.searchParams.set("id", question.id);
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = `查看 OpenCode 文字確認（第 ${question.number} 題） ↗`;
     sourceLink.insertAdjacentElement("afterend", link);
   }
 

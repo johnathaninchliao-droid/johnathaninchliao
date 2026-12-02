@@ -409,11 +409,202 @@ h2 {
   background: #e0e7ff;
 }
 
+.feedback .opencode-confirmation-link,
+.confirmation-home-link,
+.confirmation-back-link {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border: 1px solid #a7f3d0;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.confirmation-home-link,
+.confirmation-back-link {
+  margin: 0 0 24px;
+}
+
+.feedback .opencode-confirmation-link:hover,
+.feedback .opencode-confirmation-link:focus-visible,
+.confirmation-home-link:hover,
+.confirmation-home-link:focus-visible,
+.confirmation-back-link:hover,
+.confirmation-back-link:focus-visible {
+  border-color: #34d399;
+  background: #d1fae5;
+}
+
 .explanation-links {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 16px;
   margin-top: 4px;
+}
+
+.opencode-library {
+  margin-bottom: 40px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(30, 58, 95, 0.06);
+}
+
+.confirmation-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.8fr) minmax(260px, 1.2fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.confirmation-filters label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.confirmation-filters input,
+.confirmation-filters select {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.confirmation-note {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.opencode-confirmation {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.confirmation-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
+  background: #f0fdf4;
+}
+
+.confirmation-header h3 {
+  margin: 0 0 6px;
+  color: #065f46;
+}
+
+.confirmation-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.confirmation-diagram-link {
+  display: inline-flex;
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: 1px solid #c7d2fe;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.confirmation-diagram-link[hidden] {
+  display: none;
+}
+
+.confirmation-diagram-link:hover,
+.confirmation-diagram-link:focus-visible {
+  border-color: #818cf8;
+  background: #e0e7ff;
+}
+
+.confirmation-content {
+  padding: 24px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.confirmation-content h3,
+.confirmation-content h4,
+.confirmation-content h5 {
+  margin: 1.6em 0 0.65em;
+  color: #1e3a8a;
+}
+
+.confirmation-content h3:first-child {
+  margin-top: 0;
+}
+
+.confirmation-content p,
+.confirmation-content li {
+  color: #26344d;
+}
+
+.confirmation-content ul,
+.confirmation-content ol {
+  padding-left: 1.5em;
+}
+
+.confirmation-content blockquote {
+  margin: 1em 0;
+  padding: 10px 16px;
+  border-left: 4px solid #60a5fa;
+  background: #eff6ff;
+}
+
+.confirmation-table-wrap {
+  max-width: 100%;
+  margin: 14px 0;
+  overflow-x: auto;
+}
+
+.confirmation-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.confirmation-table th,
+.confirmation-table td {
+  min-width: 100px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.confirmation-table th {
+  background: #f1f5f9;
+  color: #1e3a8a;
+}
+
+.confirmation-table a,
+.confirmation-content a {
+  color: #1d4ed8;
+  overflow-wrap: anywhere;
+}
+
+.confirmation-content code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f1f5f9;
 }
 
 /* ==========================================================================
@@ -1226,6 +1417,18 @@ footer {
 
   .library {
     padding: 22px 16px;
+  }
+
+  .opencode-library {
+    padding: 22px 16px;
+  }
+
+  .confirmation-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .confirmation-content {
+    padding: 18px 14px;
   }
 
   .stats-overview,
