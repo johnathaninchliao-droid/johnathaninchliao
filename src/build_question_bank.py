@@ -9,6 +9,8 @@ EXTRACTED_DIR = ROOT / "data" / "extracted"
 OUTPUT_PATH = EXTRACTED_DIR / "questions.js"
 SCENARIO_CLASSIFICATION_PATH = EXTRACTED_DIR / "scenario_classification.json"
 EXPLANATION_INDEX_PATH = EXTRACTED_DIR / "explanations.json"
+SOURCE_HEALTH_PATH = EXTRACTED_DIR / "來源健檢.json"
+AGENT_PERFORMANCE_PATH = EXTRACTED_DIR / "代理性能.json"
 QUESTION_START = re.compile(r"^\s*([A-DＡ-Ｄ])\s+(\d{1,3})\.\s*(.*)$")
 OPTION_START = re.compile(r"^\s*\(([A-D])\)\s*(.*)$")
 ANSWER_TRANSLATION = str.maketrans("ＡＢＣＤ", "ABCD")
@@ -241,6 +243,8 @@ def build_question_bank() -> dict:
         if path not in {
             SCENARIO_CLASSIFICATION_PATH,
             EXPLANATION_INDEX_PATH,
+            SOURCE_HEALTH_PATH,
+            AGENT_PERFORMANCE_PATH,
         }
     )
     if not source_paths:

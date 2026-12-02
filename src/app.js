@@ -1,6 +1,20 @@
 const papers = [
   {
     year: "115",
+    session: "第 4-4 次",
+    subject: "first",
+    subjectLabel: "第一科｜人工智慧基礎概論",
+    file: "115年第4-4次初級AI應用規劃師_第一科_人工智慧基礎概論_公告試題_20261123162545.pdf",
+  },
+  {
+    year: "115",
+    session: "第 4-4 次",
+    subject: "second",
+    subjectLabel: "第二科｜生成式 AI 應用與規劃",
+    file: "115年第4-4次初級AI應用規劃師_第二科_生成式AI應用與規劃_公告試題_20261123162608.pdf",
+  },
+  {
+    year: "115",
     session: "第 4-3 次",
     subject: "first",
     subjectLabel: "第一科｜人工智慧基礎概論",
@@ -68,6 +82,7 @@ const questions = questionBank && Array.isArray(questionBank.questions)
   ? questionBank.questions
   : [];
 const questionCount = document.querySelector("#question-count");
+const examSessionCount = document.querySelector("#exam-session-count");
 const practiceForm = document.querySelector("#practice-filters");
 const questionSearch = document.querySelector("#question-search");
 const practiceYear = document.querySelector("#practice-year");
@@ -431,6 +446,9 @@ function renderPapers() {
   });
 
   resultCount.textContent = `共 ${matchingPapers.length} 份試題`;
+  examSessionCount.textContent = String(
+    new Set(papers.map((paper) => `${paper.year}-${paper.session}`)).size
+  );
   emptyState.hidden = matchingPapers.length > 0;
   paperList.replaceChildren(...matchingPapers.map(createPaperCard));
 }
@@ -456,7 +474,7 @@ function createPaperCard(paper) {
 
   const link = document.createElement("a");
   link.className = "paper-link";
-  link.href = `../data/originals/${encodeURIComponent(paper.file)}`;
+  link.href = sourcePdfUrl(paper.file);
   link.target = "_blank";
   link.rel = "noopener";
   link.textContent = "開啟原始試題 PDF ↗";
@@ -466,6 +484,10 @@ function createPaperCard(paper) {
   content.append(meta, title);
   card.append(content, link);
   return card;
+}
+
+function sourcePdfUrl(sourceFile) {
+  return `../data/originals/歷屆考題/${encodeURIComponent(sourceFile)}`;
 }
 
 function getFilteredQuestions() {
@@ -618,9 +640,7 @@ function showAnswerFeedback(question) {
   feedbackText.textContent = isCorrect
     ? "答對了！"
     : `再加油，正確答案是 (${question.answer}) ${question.choices[question.answer]}`;
-  sourceLink.href =
-    `../data/originals/${encodeURIComponent(question.source_file)}` +
-    `#page=${question.source_page}`;
+  sourceLink.href = `${sourcePdfUrl(question.source_file)}#page=${question.source_page}`;
   sourceLink.textContent = `查看原始試題第 ${question.source_page} 頁`;
   sourceLink.hidden = false;
   explanationLinks.replaceChildren();

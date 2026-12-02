@@ -22,9 +22,12 @@ python src\build_question_bank.py
 
 The builder checks question numbering, answer markers, and all four options.
 It also validates scenario category IDs and their reviewed question IDs before
-including the tags in `questions.js`. All 400 questions have been reviewed: 327
-have scenario tags and 73 are unclassified because no scenario label currently
-applies. The practice filter keeps these distinct from unreviewed questions.
+including the tags in `questions.js`. It reads per-PDF extraction JSON and
+ignores the scenario, explanation, source-health, and agent-performance
+indexes. The bank contains 500 questions across ten papers. Scenario review
+currently covers the original 400 questions: 327 have scenario tags and 73 are
+reviewed but unclassified; the 100 questions from 115 年第 4-4 次 remain
+unreviewed. The practice filter keeps these groups distinct.
 
 `explanations.json` indexes explanation images for the four 115.4-2 and 115.4-3
 exam subjects.

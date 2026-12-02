@@ -1,6 +1,20 @@
 const papers = [
   {
     year: "115",
+    session: "第 4-4 次",
+    subject: "first",
+    subjectLabel: "第一科｜人工智慧基礎概論",
+    file: "115年第4-4次初級AI應用規劃師_第一科_人工智慧基礎概論_公告試題_20261123162545.pdf",
+  },
+  {
+    year: "115",
+    session: "第 4-4 次",
+    subject: "second",
+    subjectLabel: "第二科｜生成式 AI 應用與規劃",
+    file: "115年第4-4次初級AI應用規劃師_第二科_生成式AI應用與規劃_公告試題_20261123162608.pdf",
+  },
+  {
+    year: "115",
     session: "第 4-3 次",
     subject: "first",
     subjectLabel: "第一科｜人工智慧基礎概論",
@@ -62,6 +76,7 @@ const yearFilter = document.querySelector("#year-filter");
 const subjectFilter = document.querySelector("#subject-filter");
 const paperList = document.querySelector("#paper-list");
 const resultCount = document.querySelector("#result-count");
+const examSessionCount = document.querySelector("#exam-session-count");
 const emptyState = document.querySelector("#empty-state");
 const questionBank = window.QUESTION_BANK;
 const questions = questionBank && Array.isArray(questionBank.questions)
@@ -431,6 +446,9 @@ function renderPapers() {
   });
 
   resultCount.textContent = `共 ${matchingPapers.length} 份試題`;
+  examSessionCount.textContent = String(
+    new Set(papers.map((paper) => `${paper.year}-${paper.session}`)).size
+  );
   emptyState.hidden = matchingPapers.length > 0;
   paperList.replaceChildren(...matchingPapers.map(createPaperCard));
 }

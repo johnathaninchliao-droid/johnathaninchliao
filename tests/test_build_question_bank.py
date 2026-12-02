@@ -3,6 +3,7 @@ import unittest
 from src.build_question_bank import (
     apply_explanation_index,
     apply_scenario_classification,
+    metadata_from_filename,
     parse_questions,
 )
 
@@ -62,6 +63,15 @@ class ParseQuestionsTests(unittest.TestCase):
         questions = parse_questions(pages)
 
         self.assertEqual(questions[0]["answer"], "C")
+
+    def test_reads_metadata_from_115_4_4_exam_filename(self):
+        metadata = metadata_from_filename(
+            "115年第4-4次初級AI應用規劃師_第一科_人工智慧基礎概論_公告試題_20261123162545.pdf"
+        )
+
+        self.assertEqual(metadata["year"], "115")
+        self.assertEqual(metadata["session"], "第 4-4 次")
+        self.assertEqual(metadata["subject"], "first")
 
 
 class ExplanationIndexTests(unittest.TestCase):

@@ -6,7 +6,7 @@ from pypdf import PdfReader
 
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE_DIR = ROOT / "data" / "originals"
+SOURCE_DIR = ROOT / "data" / "originals" / "歷屆考題"
 OUTPUT_DIR = ROOT / "data" / "extracted"
 
 
