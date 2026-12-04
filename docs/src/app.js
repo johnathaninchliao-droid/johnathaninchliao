@@ -628,6 +628,42 @@ function clearAntigravityDiagramLink() {
     .forEach((link) => link.remove());
 }
 
+function addGeminiDesktopExplanations(question) {
+  const images =
+    (window.GEMINI_DESKTOP_EXPLANATIONS &&
+      window.GEMINI_DESKTOP_EXPLANATIONS[question.id]) ||
+    [];
+  const hasMobileDiagram = Boolean(
+    window.ANTIGRAVITY_DIAGRAMS &&
+      window.ANTIGRAVITY_DIAGRAMS[question.id]
+  );
+
+  for (const [index, image] of images.entries()) {
+    const details = document.createElement("details");
+    details.className = hasMobileDiagram
+      ? "gemini-desktop-explanation has-mobile-version"
+      : "gemini-desktop-explanation";
+    const summary = document.createElement("summary");
+    summary.textContent =
+      images.length === 1
+        ? "顯示 Gemini 桌機版詳解圖（PNG）"
+        : `顯示 Gemini 桌機版詳解圖 ${index + 1}（PNG）`;
+    const preview = document.createElement("img");
+    preview.src = new URL(
+      `../${image.path
+        .split("/")
+        .map((part) => encodeURIComponent(part))
+        .join("/")}`,
+      document.baseURI
+    ).href;
+    preview.alt = `Gemini 桌機版詳解圖：${image.label}`;
+    preview.loading = "lazy";
+    preview.decoding = "async";
+    details.append(summary, preview);
+    explanationLinks.append(details);
+  }
+}
+
 function showAnswerFeedback(question) {
   clearAntigravityDiagramLink();
   const isCorrect = selectedAnswers.get(question.id) === question.answer;
@@ -656,16 +692,18 @@ function showAnswerFeedback(question) {
     explanationLinks.append(link);
   }
 
+  addGeminiDesktopExplanations(question);
+
   const diagramPath =
     window.ANTIGRAVITY_DIAGRAMS &&
     window.ANTIGRAVITY_DIAGRAMS[question.id];
   if (diagramPath) {
     const link = document.createElement("a");
-    link.className = "antigravity-diagram-link";
+    link.className = "antigravity-diagram-link mobile-explanation-link";
     link.href = new URL(`../${diagramPath}`, document.baseURI).href;
     link.target = "_blank";
     link.rel = "noopener";
-    link.textContent = `查看 Antigravity 圖解（第 ${question.number} 題） ↗`;
+    link.textContent = `查看 Antigravity 手機版圖解（第 ${question.number} 題） ↗`;
     sourceLink.insertAdjacentElement("afterend", link);
   }
 

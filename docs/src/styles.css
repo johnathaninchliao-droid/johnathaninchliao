@@ -446,6 +446,41 @@ h2 {
   margin-top: 4px;
 }
 
+.feedback .gemini-desktop-explanation {
+  flex-basis: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid #d6deef;
+  border-radius: 10px;
+  background: #fff;
+  color: #24314a;
+}
+
+.gemini-desktop-explanation summary {
+  cursor: pointer;
+  color: #334b80;
+  font-weight: 700;
+}
+
+.gemini-desktop-explanation img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 10px;
+}
+
+@media (min-width: 641px) {
+  .feedback .mobile-explanation-link {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .feedback .gemini-desktop-explanation.has-mobile-version {
+    display: none;
+  }
+}
+
 .opencode-library {
   margin-bottom: 40px;
   padding: 28px;
