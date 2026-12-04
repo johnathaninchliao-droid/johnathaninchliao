@@ -663,7 +663,12 @@ function addGeminiDesktopExplanations(question) {
     preview.alt = `Gemini 桌機版詳解圖：${image.label}`;
     preview.loading = "lazy";
     preview.decoding = "async";
-    details.append(summary, preview);
+    const originalLink = document.createElement("a");
+    originalLink.href = preview.src;
+    originalLink.target = "_blank";
+    originalLink.rel = "noopener";
+    originalLink.textContent = "另開原圖（可用瀏覽器放大）↗";
+    details.append(summary, originalLink, preview);
     explanationLinks.append(details);
   }
 }
