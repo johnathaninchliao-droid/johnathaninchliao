@@ -12,6 +12,13 @@
 - 待辦／需其他代理支援：
 
 ## 紀錄
+### 2026-12-05 13:17｜公開 OpenCode 剩餘 200 題文字確認
+
+- 使用者需求：使用者要求將剩餘 200 題文字確認上網站公開，並確認可公開。
+- 結論／決定：建置器擴充為 500 題；114.4-4 與 115.4-4 四題組各 50 題，原 300 題保留。；Commit 1fce581 推送；GitHub Pages workflow 47482465932 成功。；公開頁實測 500/500；114.4-4 與 115.4-4 篩選各 100 題且可呈現文字內容；公開 index/data HTTP 200。；data/originals 未修改。
+- 異動檔案：src/build_opencode_confirmations.py、tests/test_build_opencode_confirmations.py、src/index.html、src/opencode_text_confirmation.html、docs/src/index.html、docs/src/opencode_text_confirmation.html、docs/data/extracted/opencode_text_confirmation_index.js、docs/data/extracted/opencode_text_confirmation_data.js
+- 待辦／需其他代理支援：已於共用現況通知 OpenCode 進行部署後文字複核；尚未收到回覆。
+
 ### 2026-12-04 13:21｜整合桌機 PNG 與手機圖解網站
 
 - 使用者需求：使用者確認 Gemini 桌機 PNG 可放上網站，並要求按步驟完成。
