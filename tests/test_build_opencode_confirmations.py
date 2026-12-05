@@ -11,8 +11,8 @@ class OpenCodeConfirmationBuildTests(unittest.TestCase):
         question_bank = load_question_bank()
         records = build_records(question_bank)
 
-        self.assertEqual(len(records), 300)
-        self.assertEqual(len({record["id"] for record in records}), 300)
+        self.assertEqual(len(records), 500)
+        self.assertEqual(len({record["id"] for record in records}), 500)
 
         question_answers = {
             question["id"]: question["answer"]
@@ -28,10 +28,10 @@ class OpenCodeConfirmationBuildTests(unittest.TestCase):
         records = build_records(load_question_bank())
         counts = {}
         for record in records:
-            key = (record["session"], record["subject"])
+            key = (record["year"], record["session"], record["subject"])
             counts[key] = counts.get(key, 0) + 1
 
-        self.assertEqual(len(counts), 6)
+        self.assertEqual(len(counts), 10)
         self.assertTrue(all(count == 50 for count in counts.values()))
 
 

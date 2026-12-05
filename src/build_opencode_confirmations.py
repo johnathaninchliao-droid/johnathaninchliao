@@ -7,13 +7,15 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = (
     ROOT
     / "data"
-    / "extracted"
-    / "詳解.文字.推論.來源出處確認與補充(opencode)"
+    / "extracted(各代理生成區)"
+    / "詳解.文字.推論.來源出處確認與補充並列(opencode)"
 )
-QUESTION_BANK_PATH = ROOT / "data" / "extracted" / "questions.js"
-GROUP_PATTERN = re.compile(r"^(115)\.4-([1-3])\.(第一科|第二科)$")
+QUESTION_BANK_PATH = ROOT / "data" / "extracted(各代理生成區)" / "questions.js"
+GROUP_PATTERN = re.compile(
+    r"^(?:(114)\.4-(4)|(115)\.4-([1-4]))\.(第一科|第二科)$"
+)
 FILE_PATTERN = re.compile(
-    r"^\((\d{2})\)115\.4-([1-3])\.(第一科|第二科)\.文字確認\.md$"
+    r"^\((\d{2})\)(114|115)\.4-([1-4])\.(第一科|第二科)\.文字確認\.md$"
 )
 
 
@@ -44,8 +46,6 @@ def build_records(question_bank, source_root=SOURCE_ROOT):
     questions = question_bank["questions"]
     question_by_set = {}
     for question in questions:
-        if question.get("year") != "115":
-            continue
         key = (
             question["year"],
             question["session"].replace("第 ", "").replace(" 次", ""),
@@ -63,7 +63,9 @@ def build_records(question_bank, source_root=SOURCE_ROOT):
         group_match = GROUP_PATTERN.fullmatch(folder.name)
         if not group_match:
             continue
-        year, session_number, subject_label = group_match.groups()
+        year = group_match.group(1) or group_match.group(3)
+        session_number = group_match.group(2) or group_match.group(4)
+        subject_label = group_match.group(5)
         subject = "first" if subject_label == "第一科" else "second"
         files = sorted(folder.glob("*.md"))
         matched_files = []
@@ -75,16 +77,21 @@ def build_records(question_bank, source_root=SOURCE_ROOT):
                         int(file_match.group(1)),
                         file_match.group(2),
                         file_match.group(3),
+                        file_match.group(4),
                         path,
                     )
                 )
         if len(matched_files) != 50:
             raise ValueError(f"{folder.name}: expected 50 question files, found {len(matched_files)}")
 
-        for number, file_session, file_subject, path in matched_files:
+        for number, file_year, file_session, file_subject, path in matched_files:
             if not 1 <= number <= 50:
                 raise ValueError(f"Question number out of range: {path}")
-            if file_session != session_number or file_subject != subject_label:
+            if (
+                file_year != year
+                or file_session != session_number
+                or file_subject != subject_label
+            ):
                 raise ValueError(f"Question file does not match its folder: {path}")
             key = (year, f"4-{session_number}", subject, number)
             question = question_by_set.get(key)
@@ -108,7 +115,7 @@ def build_records(question_bank, source_root=SOURCE_ROOT):
             records.append(
                 {
                     "id": record_id,
-                    "label": f"115.4-{session_number}｜{subject_label}｜第 {number:02d} 題",
+                    "label": f"{year}.4-{session_number}｜{subject_label}｜第 {number:02d} 題",
                     "year": year,
                     "session": f"第 4-{session_number} 次",
                     "subject": subject_label,
@@ -122,8 +129,8 @@ def build_records(question_bank, source_root=SOURCE_ROOT):
                 }
             )
 
-    if len(records) != 300:
-        raise ValueError(f"Expected 300 OpenCode confirmations, found {len(records)}")
+    if len(records) != 500:
+        raise ValueError(f"Expected 500 OpenCode confirmations, found {len(records)}")
     if len(seen_ids) != len(records):
         raise ValueError("Question ids are not unique")
     return records
@@ -160,7 +167,7 @@ def render_index_script(records):
 def main():
     records = build_records(load_question_bank())
     output_roots = (
-        ROOT / "data" / "extracted",
+        ROOT / "data" / "extracted(各代理生成區)",
         ROOT / "docs" / "data" / "extracted",
     )
     for output_root in output_roots:
